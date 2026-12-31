@@ -242,7 +242,13 @@ export function createStore(
   function credentials(id) {
     privateKey ??= installationKey(
       file,
-      !!db.prepare('SELECT 1 FROM crew_orders LIMIT 1').get(),
+      // Event catalogs and SDK settings can exist before the first order.
+      !file?.data &&
+        !!db
+          .prepare(
+            "SELECT 1 FROM crew_orders WHERE merchant NOT GLOB 'events/*' AND merchant NOT GLOB 'sdk/*' LIMIT 1",
+          )
+          .get(),
     )
     const admin = createHmac('sha256', privateKey)
       .update('owner/' + id)
