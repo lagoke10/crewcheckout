@@ -2,23 +2,31 @@
 
 ### One order. Everyone pays.
 
-**Split a purchase before anyone pays upfront.** Friends pay from separate wallets. The seller receives one complete USDC payment on Stellar. Start with a personal link, sell tickets with built-in check-in, or add group payments to your store with the Node.js SDK.
+**Split the purchase before anyone pays upfront.** Up to five people pay from separate Stellar wallets. The seller receives the full USDC amount in one transaction or the purchase doesn’t go through.
 
-[Live app](https://crew-checkout.vercel.app/) · [Try the wallet-free demo](https://crew-checkout.vercel.app/#demo/2) · [Watch the 1:43 walkthrough](judge/CrewCheckout-Demo.mp4) · [Developer SDK](https://crew-checkout.vercel.app/developers) · [Testnet proof](https://horizon-testnet.stellar.org/transactions/27881f2405a4286dc846945b92121095b5e41bdff89560801ee8129a2b019bd8/operations)
+[Live app](https://crew-checkout.vercel.app/) · [Try the wallet-free demo](https://crew-checkout.vercel.app/#demo/2) · [Watch the walkthrough](judge/CrewCheckout-Demo.mp4) · [Testnet hashes](#stellar-testnet-proof) · [Run locally](#run-locally) · [Developer SDK](https://crew-checkout.vercel.app/developers)
 
-## Three friends can afford the apartment. None of them can book it.
+**Stellar Testnet only. Mainnet is disabled.** [Inspect a two-wallet settlement on Stellar Expert](https://stellar.expert/explorer/testnet/tx/27881f2405a4286dc846945b92121095b5e41bdff89560801ee8129a2b019bd8)
 
-Ada, Tobi and Zainab find a weekend apartment in Lagos for 300 USDC. Each has their 100 ready. The host sends a checkout link that asks one person for all 300.
+## The Story
 
-**Where is Ada supposed to find the other 200?**
+You’re planning a weekend in Lagos with two friends. The apartment costs 300 USDC. You have your 100. Ada has hers. Tobi has his. The host sends a link asking one of you to pay 300.
 
-Put yourself in the host’s shoes. Ada and Tobi send 100 each. Zainab drops out. Do you turn down another booking while you wait, or send two refunds and start again?
+**Between you, you can afford the apartment. So why can’t any of you book it?**
 
-An expense tracker can tell Ada who owes her money after she pays. **CrewCheckout changes who can pay at checkout.** The host sets one price. Each friend approves a share from their own wallet. All three transfers settle together or none do.
+Now imagine you’re the host. You agree to take three transfers. Two arrive, then the third guest drops out. Do you keep the apartment off the market while you wait? Or send two refunds and start again?
+
+An expense tracker can tell you who owes you 100 after you’ve paid. It can’t help you find the other 200 at checkout.
 
 ![Illustrative weekend booking in Lagos with three equal shares](docs/screenshots/landing-hero.png)
 
-## What can you do with CrewCheckout?
+## Introducing CrewCheckout
+
+The host creates one order. You split it three ways and send Ada and Tobi private invitations. You pay in USDC. Ada uses XLM. Tobi has some of each and combines them. Everyone sees what they’re authorizing before they sign.
+
+Once everyone signs and Stellar confirms the payment, **the host gets 300 USDC in one confirmed transaction.** If Tobi never signs, nobody’s contribution moves. The host can confirm the booking without matching three transfers.
+
+That same weekend, you can create a **personal link** to pay a restaurant together. A concert organizer can **sell tickets** and check guests in at the door. And the apartment booking site can offer **Split with friends** through the **Node.js SDK**.
 
 | Start here | What you can do |
 | --- | --- |
@@ -27,9 +35,191 @@ An expense tracker can tell Ada who owes her money after she pays. **CrewCheckou
 | [Split a payment with friends](https://crew-checkout.vercel.app/sandbox#split) | Pay another Stellar wallet together or collect contributions yourself. The seller needs no CrewCheckout account. |
 | [Accept a group order](https://crew-checkout.vercel.app/sandbox#create) | Set one USDC price, let buyers combine supported assets, track the result and refund each wallet its share if plans change. |
 
-**Stellar Testnet only.** Use the simulation without a wallet or open the [sandbox](https://crew-checkout.vercel.app/sandbox) with a passkey wallet or Varial. Test assets have no monetary value. Mainnet is disabled.
+## Stellar Testnet proof
 
-![Four ways to start on the CrewCheckout homepage](docs/screenshots/get-started.png)
+CrewCheckout uses **classic Stellar transactions with multiple source accounts**. The checkout requires no custom contract, so the transaction hashes below are the evidence of settlement and rollback. Click a hash to open Stellar Expert or use Horizon to inspect the network record.
+
+**Verified on 31 December 2026.** All 11 hashes were recomputed from the transaction envelopes using the Stellar Testnet network passphrase and matched against Horizon. Ten transactions succeeded. One failed by design. The 300 USDC booking is an illustration. The tests used smaller amounts.
+
+### Two wallets. Three operations. One payment.
+
+**What if Ada has enough money, but it’s spread across two assets?**
+
+In a verified 10 USDC Testnet checkout, Ada’s share was 5 USDC. She paid 2 USDC directly and covered the remaining 3 with XLM. Tobi covered his entire 5 with XLM. The seller received USDC throughout.
+
+| Wallet | What left the wallet for the purchase | What reached the seller |
+| --- | --- | ---: |
+| A | 2 USDC | 2 USDC |
+| A | 2.1848291 XLM | 3 USDC |
+| B | 3.6413820 XLM | 5 USDC |
+| **Two payers** | **One Stellar transaction** | **10 USDC** |
+
+**Universal Payment Routing** · Ledger 6,531,063 · [Horizon](https://horizon-testnet.stellar.org/transactions/27881f2405a4286dc846945b92121095b5e41bdff89560801ee8129a2b019bd8) · [Operations](https://horizon-testnet.stellar.org/transactions/27881f2405a4286dc846945b92121095b5e41bdff89560801ee8129a2b019bd8/operations)
+
+Compare the source accounts under Operations. One wallet appears twice, the other once. All three operations pay the same destination. Names are illustrative and amounts exclude network fees.
+
+[`27881f2405a4286dc846945b92121095b5e41bdff89560801ee8129a2b019bd8`](https://stellar.expert/explorer/testnet/tx/27881f2405a4286dc846945b92121095b5e41bdff89560801ee8129a2b019bd8)
+
+**Atomic rollback · expected failure** · Ledger 6,373,011 · [Horizon](https://horizon-testnet.stellar.org/transactions/6b832d01fab0114666ca6c3b4fd67ebad5049d4f48ab222ef9abc6037fa036a0) · [Operations](https://horizon-testnet.stellar.org/transactions/6b832d01fab0114666ca6c3b4fd67ebad5049d4f48ab222ef9abc6037fa036a0/operations)
+
+The final conversion exceeded its spending cap. Stellar returned `pathPaymentStrictReceiveOverSendmax`. All three contributions rolled back. The recipient received zero and the network charged 300 stroops. This separate failure test used CREWUSD.
+
+[`6b832d01fab0114666ca6c3b4fd67ebad5049d4f48ab222ef9abc6037fa036a0`](https://stellar.expert/explorer/testnet/tx/6b832d01fab0114666ca6c3b4fd67ebad5049d4f48ab222ef9abc6037fa036a0)
+
+### Smart Refunds on the same 10 USDC purchase
+
+**Partial refund** · Ledger 6,531,065 · [Horizon](https://horizon-testnet.stellar.org/transactions/4e4b39479c003835e9326af4f2ab7c695e59d439d65712db669dbc674a81be5d) · [Operations](https://horizon-testnet.stellar.org/transactions/4e4b39479c003835e9326af4f2ab7c695e59d439d65712db669dbc674a81be5d/operations)
+
+The merchant returned 2 USDC. Each original wallet received 1 USDC, including the wallet that paid entirely in XLM.
+
+[`4e4b39479c003835e9326af4f2ab7c695e59d439d65712db669dbc674a81be5d`](https://stellar.expert/explorer/testnet/tx/4e4b39479c003835e9326af4f2ab7c695e59d439d65712db669dbc674a81be5d)
+
+**Remaining balance refunded** · Ledger 6,531,067 · [Horizon](https://horizon-testnet.stellar.org/transactions/b2b3fb2f5a75422de2e5f6a5a836c3caa889c7b7ed6e1e32bf9a4c842285b189) · [Operations](https://horizon-testnet.stellar.org/transactions/b2b3fb2f5a75422de2e5f6a5a836c3caa889c7b7ed6e1e32bf9a4c842285b189/operations)
+
+The merchant returned another 8 USDC, split 4 and 4. Together the two refunds returned the full purchase amount to the original payers.
+
+[`b2b3fb2f5a75422de2e5f6a5a836c3caa889c7b7ed6e1e32bf9a4c842285b189`](https://stellar.expert/explorer/testnet/tx/b2b3fb2f5a75422de2e5f6a5a836c3caa889c7b7ed6e1e32bf9a4c842285b189)
+
+### Ticketing, personal links and SDK checkouts
+
+The [browser run records](docs/checkout-runs.json) identify which checkout created each payment. Stellar records the wallets, amounts and outcome. Admission and delivery are tracked in the app.
+
+**Solo ticket** · Ledger 6,531,057 · [Horizon](https://horizon-testnet.stellar.org/transactions/e2cfcf3a9f5c5d0c3cfada2394de601fb6e499d571e191c9c2f65b5daa7ad4f6) · [Operations](https://horizon-testnet.stellar.org/transactions/e2cfcf3a9f5c5d0c3cfada2394de601fb6e499d571e191c9c2f65b5daa7ad4f6/operations)
+
+One wallet spent 7.2827627 XLM for a 10 USDC ticket.
+
+[`e2cfcf3a9f5c5d0c3cfada2394de601fb6e499d571e191c9c2f65b5daa7ad4f6`](https://stellar.expert/explorer/testnet/tx/e2cfcf3a9f5c5d0c3cfada2394de601fb6e499d571e191c9c2f65b5daa7ad4f6)
+
+**Split ticket** · Ledger 6,531,150 · [Horizon](https://horizon-testnet.stellar.org/transactions/bce09d17f408da028d2955fe50fdcc6f3b3eef1c31501cfb4cd949fdee415fa3) · [Operations](https://horizon-testnet.stellar.org/transactions/bce09d17f408da028d2955fe50fdcc6f3b3eef1c31501cfb4cd949fdee415fa3/operations)
+
+Two wallets funded one 10 USDC admission.
+
+[`bce09d17f408da028d2955fe50fdcc6f3b3eef1c31501cfb4cd949fdee415fa3`](https://stellar.expert/explorer/testnet/tx/bce09d17f408da028d2955fe50fdcc6f3b3eef1c31501cfb4cd949fdee415fa3)
+
+**Personal link · pay someone together** · Ledger 6,531,150 · [Horizon](https://horizon-testnet.stellar.org/transactions/2c337baec900b5723e84cce27d1a652d0eb9612496787aecbb33ccfb8527e96c) · [Operations](https://horizon-testnet.stellar.org/transactions/2c337baec900b5723e84cce27d1a652d0eb9612496787aecbb33ccfb8527e96c/operations)
+
+Two wallets sent a combined 10 USDC directly to a third wallet.
+
+[`2c337baec900b5723e84cce27d1a652d0eb9612496787aecbb33ccfb8527e96c`](https://stellar.expert/explorer/testnet/tx/2c337baec900b5723e84cce27d1a652d0eb9612496787aecbb33ccfb8527e96c)
+
+**Personal link · collect contributions** · Ledger 6,531,064 · [Horizon](https://horizon-testnet.stellar.org/transactions/4f3dbe31a5b297e7476c6fe12f083338ae1f1d8113f5f89dbc1e9da9de99d03c) · [Operations](https://horizon-testnet.stellar.org/transactions/4f3dbe31a5b297e7476c6fe12f083338ae1f1d8113f5f89dbc1e9da9de99d03c/operations)
+
+Two contributors paid 10 USDC in total to the organizer’s wallet.
+
+[`4f3dbe31a5b297e7476c6fe12f083338ae1f1d8113f5f89dbc1e9da9de99d03c`](https://stellar.expert/explorer/testnet/tx/4f3dbe31a5b297e7476c6fe12f083338ae1f1d8113f5f89dbc1e9da9de99d03c)
+
+**Node.js SDK checkout** · Ledger 6,531,053 · [Horizon](https://horizon-testnet.stellar.org/transactions/459465712c5361e5a09c0a647930d7aebc0b2824a876e778a9a914f900b6c3ea) · [Operations](https://horizon-testnet.stellar.org/transactions/459465712c5361e5a09c0a647930d7aebc0b2824a876e778a9a914f900b6c3ea/operations)
+
+A server-created order settled for 10 USDC from two wallets in three operations.
+
+[`459465712c5361e5a09c0a647930d7aebc0b2824a876e778a9a914f900b6c3ea`](https://stellar.expert/explorer/testnet/tx/459465712c5361e5a09c0a647930d7aebc0b2824a876e778a9a914f900b6c3ea)
+
+<details>
+<summary>Two earlier mixed-asset settlements</summary>
+
+
+**USDC and XLM payment** · Ledger 6,494,720 · [Horizon](https://horizon-testnet.stellar.org/transactions/182f8315e4edb3324421146ab8c7b0009da34efbdc8ed6238e52366161ce85d0) · [Operations](https://horizon-testnet.stellar.org/transactions/182f8315e4edb3324421146ab8c7b0009da34efbdc8ed6238e52366161ce85d0/operations)
+
+One wallet sent 4 USDC. Another spent 3.7937724 XLM to deliver the remaining 6 USDC.
+
+[`182f8315e4edb3324421146ab8c7b0009da34efbdc8ed6238e52366161ce85d0`](https://stellar.expert/explorer/testnet/tx/182f8315e4edb3324421146ab8c7b0009da34efbdc8ed6238e52366161ce85d0)
+
+**Archived browser checkout** · Ledger 6,399,099 · [Horizon](https://horizon-testnet.stellar.org/transactions/c56a8dacb1272faaf8fac019422f0152058fc1bfdcc4c8c1f714feaef86757e4) · [Operations](https://horizon-testnet.stellar.org/transactions/c56a8dacb1272faaf8fac019422f0152058fc1bfdcc4c8c1f714feaef86757e4/operations)
+
+A 4 USDC payment and 2.8825897 XLM converted to 6 USDC settled together. See the [recorded run](docs/filmed-run.json).
+
+[`c56a8dacb1272faaf8fac019422f0152058fc1bfdcc4c8c1f714feaef86757e4`](https://stellar.expert/explorer/testnet/tx/c56a8dacb1272faaf8fac019422f0152058fc1bfdcc4c8c1f714feaef86757e4)
+
+[Payment, rollback and refund records](docs/testnet-proof.json) · [Checkout runs](docs/checkout-runs.json)
+
+</details>
+
+## Judge walkthrough
+
+[Watch the captioned walkthrough](judge/CrewCheckout-Demo.mp4) · [Original demo on X](https://x.com/crewcheckout/status/2137673386616603045) · [Judge guide](judge/README.md)
+
+Open the [guided demo](https://crew-checkout.vercel.app/#demo/2). It simulates a smaller 10 USDC order on one device. No wallet or funds are required.
+
+1. Open the merchant link as the customer. Split the order into 4 USDC for Ada and 6 USDC for Tobi.
+2. Join as Ada with USDC. In Tobi’s invitation, choose **Simulate a price above my limit**. His 4 XLM cap blocks the payment. Choose **Refresh quote** and join within the limit.
+3. Start signing. Sign as Ada and check that the seller is still waiting. Sign as Tobi to see the full receipt. Delivery is a separate merchant action.
+
+**Joining moves no funds and reserves no balance.** In the [sandbox](https://crew-checkout.vercel.app/sandbox), use distinct Testnet wallets. The group leader sends a private link or QR code to each payer. Keep the leader link private. A name labels a share. A wallet signature proves control.
+
+## How It Works
+
+Every role sees only the controls and information needed for its step. **Joining** proves wallet ownership and reserves your spot in the split—no funds move. **Signing** authorizes the frozen Stellar transaction once everyone has joined.
+
+### 1. Merchant
+
+1. Connect Varial or create a Passkey wallet.
+2. Enter what you are selling, the USDC total, and the expiry window.
+3. Generate and share one private checkout link with your customer.
+4. Wait for verified on-chain settlement, then record delivery.
+
+### 2. Group Leader
+
+1. Open the merchant's link and choose **Pay in full** or **Split with friends**.
+2. Assign equal or custom shares (2–5 people) and indicate whether you are paying too.
+3. Share each friend's individual private link or QR code.
+4. Once everyone has joined, click **Start signing** (available directly on your payment screen if you are also paying).
+
+![Group Leader Split & Private Invitations](docs/screenshots/group-split-invites.png)
+
+### 3. Participant
+
+1. Open your private invitation and review the merchant, order total, and your share.
+2. Choose a supported payment asset (USDC, XLM, or another supported Stellar asset with available liquidity) and set your spending limit if converting.
+3. Connect your wallet and **Join checkout** (no funds move yet).
+4. Review the transaction when signing opens. Approve it and wait for confirmation. Reopen **My activity** to find your receipt.
+
+<details>
+<summary>See the payer, signing, delivery and receipt screens</summary>
+
+![Participant Checkout Paying in XLM](docs/screenshots/participant-checkout-xlm.png)
+
+![Ready for Signatures — Start Signing](docs/screenshots/group-ready-to-sign.png)
+
+![Merchant Payment Received & Delivery Control](docs/screenshots/merchant-payment-received.png)
+
+![Buyer Payment Confirmed & Receipt](docs/screenshots/buyer-receipt-confirmed.png)
+
+</details>
+
+## How the alternatives compare
+
+| Question | Pay upfront and settle later | Send separate transfers | CrewCheckout group order |
+| --- | --- | --- | --- |
+| Who covers the full amount upfront? | One buyer | Nobody | Nobody |
+| What does the seller reconcile? | One payment | A transfer per person | One transaction for the full order |
+| What if one person drops out? | The buyer may be left covering the gap | Earlier transfers may need refunds | An incomplete group cannot settle |
+| What if a payer has the wrong asset? | Arrange repayment separately | Agree on an asset or swap first | Convert supported assets within the approved limit |
+
+## Merchant orders, routing and Smart Refunds
+
+The merchant dashboard shows confirmed USDC totals, order history and delivery status. The seller can track each purchase from the first invitation through settlement and any later refund.
+
+**Combine assets** supports two or three assets for one share. Stellar’s `pathPaymentStrictReceive` fixes the USDC output and caps the input with `sendMax`. The buyer reviews the route and maximum spend before signing. A quote does not reserve liquidity. Only supported assets with an available route can convert.
+
+**The booking is cancelled. Who gets the money back?**
+
+The merchant opens the paid order, chooses a full or partial refund and reviews each destination before signing. CrewCheckout calculates the proportional amounts and returns USDC to the original payer wallets. The group leader never has to redistribute the refund.
+
+Refunds are new merchant-authorized transactions. Each wallet needs an authorized USDC trustline with enough room, including buyers who originally paid in XLM.
+
+## Personal payment links
+
+Dinner is over. The restaurant accepts Stellar USDC and gives you its receiving address. Nobody at the table wants to collect money in their own wallet or keep track of who has paid.
+
+**Pay someone together** lets an organizer enter the recipient’s address, set the total and send private shares to two to five payers. The organizer can join too. The restaurant receives the payment directly. Confirm the recipient independently and use a wallet that accepts test USDC without a memo.
+
+**Collect contributions** serves a different situation. If Ada already covered dinner, she can request only what her friends owe. One to five other people pay her wallet. Ada leaves her own share out.
+
+![Collecting 60 USDC for dinner using a sample personal payment link](docs/screenshots/personal-collection.png)
+
+Reopen [My splits](https://crew-checkout.vercel.app/sandbox#splits) with the organizer wallet to resume or stop collection. Cancellation cannot invalidate signatures already given. Wait for a pending result before starting over. Personal links have no in-app refund. An organizer cannot reverse a payment sent to someone else.
+
+[Create a personal link](https://crew-checkout.vercel.app/sandbox#split) · [Direct split on Testnet](https://stellar.expert/explorer/testnet/tx/2c337baec900b5723e84cce27d1a652d0eb9612496787aecbb33ccfb8527e96c) · [Collection on Testnet](https://stellar.expert/explorer/testnet/tx/4f3dbe31a5b297e7476c6fe12f083338ae1f1d8113f5f89dbc1e9da9de99d03c)
 
 ## Sell tickets from the event page to the door
 
@@ -101,127 +291,15 @@ Implement `fulfillOnce` in your store with a unique record per purchase. A redir
 
 [Integration guide](docs/PRODUCT.md) · [SDK checkout on Testnet](https://stellar.expert/explorer/testnet/tx/459465712c5361e5a09c0a647930d7aebc0b2824a876e778a9a914f900b6c3ea) · [SDK tests](tests/sdk.test.mjs)
 
-## Personal payment links
-
-Dinner is over. The restaurant accepts Stellar USDC and gives you its receiving address. Nobody at the table wants to collect money in their own wallet or keep track of who has paid.
-
-**Pay someone together** lets an organizer enter the recipient’s address, set the total and send private shares to two to five payers. The organizer can join too. The restaurant receives the payment directly. Confirm the recipient independently and use a wallet that accepts test USDC without a memo.
-
-**Collect contributions** serves a different situation. If Ada already covered dinner, she can request only what her friends owe. One to five other people pay her wallet. Ada leaves her own share out.
-
-![Collecting 60 USDC for dinner using a sample personal payment link](docs/screenshots/personal-collection.png)
-
-Reopen [My splits](https://crew-checkout.vercel.app/sandbox#splits) with the organizer wallet to resume or stop collection. Personal links have no in-app refund. An organizer cannot reverse a payment sent to someone else.
-
-[Create a personal link](https://crew-checkout.vercel.app/sandbox#split) · [Direct split on Testnet](https://stellar.expert/explorer/testnet/tx/2c337baec900b5723e84cce27d1a652d0eb9612496787aecbb33ccfb8527e96c) · [Collection on Testnet](https://stellar.expert/explorer/testnet/tx/4f3dbe31a5b297e7476c6fe12f083338ae1f1d8113f5f89dbc1e9da9de99d03c)
-
-## Universal Payment Routing
-
-**What if Ada has enough money, but it’s spread across two assets?**
-
-In a verified 10 USDC Testnet checkout, Ada’s share was 5 USDC. She paid 2 USDC directly and covered the remaining 3 with XLM. Tobi covered his entire 5 with XLM. The seller received USDC throughout.
-
-| Wallet | What left the wallet for the purchase | What reached the seller |
-| --- | --- | ---: |
-| A | 2 USDC | 2 USDC |
-| A | 2.1848291 XLM | 3 USDC |
-| B | 3.6413820 XLM | 5 USDC |
-| **Two payers** | **One Stellar transaction** | **10 USDC** |
-
-[Inspect the three operations](https://horizon-testnet.stellar.org/transactions/27881f2405a4286dc846945b92121095b5e41bdff89560801ee8129a2b019bd8/operations). The table excludes the network fee. Names in the example are illustrative.
-
-**Combine assets** supports two or three assets for one share. Stellar’s `pathPaymentStrictReceive` fixes the USDC output and caps the input with `sendMax`. The buyer reviews the route and maximum spend before signing. A quote does not reserve liquidity. Only supported assets with an available route can convert.
-
-## Smart Refunds
-
-**The event is cancelled. Who gets the money back?**
-
-The merchant opens the paid order, chooses a full or partial refund and reviews each destination before signing. CrewCheckout calculates the proportional amounts and returns USDC to the original payer wallets. The group leader never has to redistribute the refund.
-
-For the same 10 USDC order above, the merchant approved a [2 USDC refund](https://horizon-testnet.stellar.org/transactions/4e4b39479c003835e9326af4f2ab7c695e59d439d65712db669dbc674a81be5d/operations). Each wallet received 1 USDC. A [second refund for the remaining 8](https://horizon-testnet.stellar.org/transactions/b2b3fb2f5a75422de2e5f6a5a836c3caa889c7b7ed6e1e32bf9a4c842285b189/operations) returned another 4 to each wallet.
-
-Refunds are new merchant-authorized transactions. Each wallet needs an authorized USDC trustline with enough room, including buyers who originally paid in XLM.
-
-## How a merchant order works
-
-Each private invitation belongs to a share. Names help the group recognize each other. A signed wallet message proves who controls the wallet for that share. Joining neither moves nor locks funds.
-
-### 1. Merchant
-1. Connect Varial or create a Passkey wallet.
-2. Enter what you are selling, the USDC total, and the expiry window.
-3. Generate and share one private checkout link with your customer.
-4. Wait for verified on-chain settlement, then record delivery. A regular payment link does not reserve inventory or issue a ticket.
-
-### 2. Group Leader
-1. Open the merchant's link and choose **Pay in full** or **Split with friends**.
-2. Assign equal or custom shares (2–5 people) and indicate whether you are paying too.
-3. Share each friend's individual private link or QR code.
-4. Once everyone has joined, click **Start signing** (available directly on your payment screen if you are also paying).
-
-<details>
-<summary>See the invitation screen</summary>
-
-![Group Leader Split & Private Invitations](docs/screenshots/group-split-invites.png)
-
-</details>
-
-### 3. Participant
-1. Open your private invitation and review the merchant, order total, and your share.
-2. Choose a supported payment asset (USDC, XLM, or another supported Stellar asset with available liquidity) and set your spending limit if converting.
-3. Connect your wallet and **Join checkout** (no funds move yet).
-4. When signing opens, review the exact transaction details, approve with your wallet, and receive your personal receipt.
-
-<details>
-<summary>See the payer, signing and receipt screens</summary>
-
-![Participant Checkout Paying in XLM](docs/screenshots/participant-checkout-xlm.png)
-
-![Ready for Signatures — Start Signing](docs/screenshots/group-ready-to-sign.png)
-
-![Merchant Payment Received & Delivery Control](docs/screenshots/merchant-payment-received.png)
-
-![Buyer Payment Confirmed & Receipt](docs/screenshots/buyer-receipt-confirmed.png)
-
-</details>
-
-### Wallets and recovery
+## Wallets and recovery
 
 Create a passkey wallet on a compatible device or connect the Varial desktop extension. The built-in wallet supports receiving by address or QR code, checking balances and payment history, and sending assets with an optional memo. Each payer needs a distinct wallet. [My activity](https://crew-checkout.vercel.app/sandbox#activity) lets buyers revisit their own receipts.
-
-## How the alternatives compare
-
-| Question | Pay upfront and settle later | Send separate transfers | CrewCheckout group order |
-| --- | --- | --- | --- |
-| Who covers the full amount upfront? | One buyer | Nobody | Nobody |
-| What does the seller reconcile? | One payment | A transfer per person | One transaction for the full order |
-| What if one person drops out? | The buyer may be left covering the gap | Earlier transfers may need refunds | An incomplete group cannot settle |
-| What if a payer has the wrong asset? | Arrange repayment separately | Agree on an asset or swap first | Convert supported assets within the approved limit |
-
-## Judge walkthrough
-
-[Watch the captioned walkthrough](judge/CrewCheckout-Demo.mp4) · [Original demo on X](https://x.com/crewcheckout/status/2137673386616603045) · [Judge guide](judge/README.md)
-
-Open the [guided demo](https://crew-checkout.vercel.app/#demo/2). It simulates a smaller 10 USDC order on one device. No wallet or funds are required.
-
-1. Open the merchant link as the customer. Split the order into 4 USDC for Ada and 6 USDC for Tobi.
-2. Join as Ada with USDC. In Tobi’s invitation, choose **Simulate a price above my limit**. His 4 XLM cap blocks the payment. Choose **Refresh quote** and join within the limit.
-3. Start signing. Sign as Ada and check that the seller is still waiting. Sign as Tobi to see the full receipt. Delivery is a separate merchant action.
-
-**Joining moves no funds and reserves no balance.** In the [sandbox](https://crew-checkout.vercel.app/sandbox), use distinct Testnet wallets. The group leader sends a private link or QR code to each payer. Keep the leader link private. A name labels a share. A wallet signature proves control.
 
 ## Why Stellar
 
 Each payment operation can have a different source account. CrewCheckout builds one transaction with a common deadline, collects signatures over the same transaction body and submits it to Stellar. Direct USDC payments and `pathPaymentStrictReceive` operations can coexist. The latter fixes the USDC output while `sendMax` limits the buyer’s input. Conversion depends on available liquidity.
 
 Stellar applies all operations together. CrewCheckout never pools contributions or takes custody. No custom escrow contract is required. If submission times out, the coordinator checks the original hash before allowing replacement or fulfillment. A signed envelope can remain valid until expiry.
-
-### What if the last operation fails?
-
-In [ledger 6,373,011](https://horizon-testnet.stellar.org/transactions/6b832d01fab0114666ca6c3b4fd67ebad5049d4f48ab222ef9abc6037fa036a0), the final conversion exceeded the authorized maximum. The entire transaction failed. The seller received zero. Stellar still charged a 300-stroop network fee. This is a separate on-chain failure test from the demo’s blocked quote.
-
-[Recorded payment, failure and refund results](docs/testnet-proof.json) · [Independent checkout runs](docs/checkout-runs.json)
-
-The ledger proves transaction outcomes. The SDK, personal payment and ticket labels describe the browser flows used to produce them. Check-in and delivery are application records.
 
 ## Architecture and trust
 
@@ -250,6 +328,8 @@ flowchart TD
 Use Node.js 24.2+ and npm 11+. No hosted credentials are needed for local SQLite.
 
 ```sh
+git clone https://github.com/lagoke10/crewcheckout.git
+cd crewcheckout
 npm ci
 npm run dev
 ```
