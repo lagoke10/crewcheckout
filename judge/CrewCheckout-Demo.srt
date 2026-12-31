@@ -1,60 +1,101 @@
 1
-00:00:00,000 --> 00:00:05,000
-Two friends want tickets. Who has to front the money?
+00:00:00,000 --> 00:00:06,000
+The apartment costs 300 USDC. Each friend has
+100. Who can afford to pay all 300 upfront?
 
 2
-00:00:05,000 --> 00:00:10,000
-Courtyard Live asks for 10 USDC. The seller sends one link.
+00:00:06,000 --> 00:00:11,000
+Everyone pays from their own wallet. The host
+gets one complete payment.
 
 3
-00:00:10,000 --> 00:00:15,000
-The customer can pay in full or split the order into unequal shares.
+00:00:11,000 --> 00:00:17,000
+Let’s try a smaller order in the wallet-free
+demo. The seller sends a 10 USDC checkout to the
+group leader.
 
 4
-00:00:15,000 --> 00:00:20,000
-Each friend gets a private invitation for their share.
+00:00:17,000 --> 00:00:22,000
+The leader splits 10 USDC between Ada and Tobi.
+Each gets a private invitation.
 
 5
-00:00:20,000 --> 00:00:25,000
-Ada chooses 4 USDC. Joining moves no funds.
+00:00:22,000 --> 00:00:27,000
+Ada chooses 4 USDC. Joining proves wallet
+ownership. Her balance stays untouched.
 
 6
-00:00:25,000 --> 00:00:30,000
-Tobi opens a different link to cover the remaining 6 USDC.
+00:00:27,000 --> 00:00:32,000
+His share is 6 USDC. He sets a limit of 4 XLM and
+checks the conversion quote.
 
 7
-00:00:30,000 --> 00:00:36,000
-This sample quote is 3 XLM. Tobi sets a hard limit of 4 XLM.
+00:00:32,000 --> 00:00:37,000
+The price rises above 4 XLM. Tobi can’t join at
+that price. He can request another quote.
 
 8
-00:00:36,000 --> 00:00:42,000
-At 4.1 XLM, Tobi cannot join. A fresh quote lets him try again.
+00:00:37,000 --> 00:00:42,000
+The new quote is 3 XLM. Tobi can now join without
+raising his limit.
 
 9
 00:00:42,000 --> 00:00:47,000
-Back within the limit, Tobi joins with his own wallet.
+The leader starts signing. Both wallets review
+the same Stellar transaction.
 
 10
-00:00:47,000 --> 00:00:52,000
-Both wallets are ready. The customer locks the split for signing.
+00:00:47,000 --> 00:00:51,000
+One signature is still missing. The seller has
+received nothing.
 
 11
-00:00:52,000 --> 00:00:57,000
-Ada approves her share and the network fee. The seller still waits.
+00:00:51,000 --> 00:00:56,000
+Both approvals are in. CrewCheckout can submit
+the transaction and check the result.
 
 12
-00:00:57,000 --> 00:01:02,000
-Tobi approves the same transaction with his XLM limit.
+00:00:56,000 --> 00:01:01,000
+The seller can confirm delivery after the payment
+clears. This completes the simulation.
 
 13
-00:01:02,000 --> 00:01:08,000
-The seller receives 10 USDC in one payment. Delivery stays separate.
+00:01:01,000 --> 00:01:08,000
+Two test wallets paid 5 USDC each. One combined
+USDC and XLM. All three operations settled
+together.
 
 14
 00:01:08,000 --> 00:01:15,000
-Here is a separate Stellar Testnet run using temporary SDK signers.
+In a separate test, the last conversion exceeded
+its cap. All transfers rolled back. The network
+still charged a fee.
 
 15
 00:01:15,000 --> 00:01:22,000
-In this separate test, the limit was exceeded. The seller received zero.
+For the successful order, the merchant refunded 2
+USDC, then the remaining 8. Each wallet got its
+share in USDC.
+
+16
+00:01:22,000 --> 00:01:27,000
+Pay another wallet together or collect
+contributions yourself. Personal payments have no
+in-app refund.
+
+17
+00:01:27,000 --> 00:01:32,000
+Set ticket types and prices. Friends can split
+one ticket. The organizer checks the private code
+at entry.
+
+18
+00:01:32,000 --> 00:01:37,000
+Use the Node.js SDK to create a checkout. Match
+the order and check canFulfill before delivery.
+
+19
+00:01:37,000 --> 00:01:43,000
+Open the wallet-free demo or try the Stellar
+Testnet sandbox. Mainnet is disabled.
 
