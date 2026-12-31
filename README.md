@@ -1,45 +1,108 @@
 # CrewCheckout
 
-### One order. Everyone pays.
+### One checkout. Multiple wallets. One complete payment.
 
-**Split the purchase before anyone pays upfront.** Up to five people pay from separate Stellar wallets. The seller receives the full USDC amount in one transaction or the purchase doesn’t go through.
+**Why should one person need 300 USDC when three friends each have 100?**
 
-[Live app](https://crew-checkout.vercel.app/) · [Try the wallet-free demo](https://crew-checkout.vercel.app/#demo/2) · [Watch the walkthrough](judge/CrewCheckout-Demo.mp4) · [Testnet hashes](#stellar-testnet-proof) · [Run locally](#run-locally) · [Developer SDK](https://crew-checkout.vercel.app/developers)
+CrewCheckout lets people pay together from separate wallets. A business can accept a group order, sell tickets or add split payments to its own store. Friends can also start a checkout themselves. Stellar settles every share together, so the recipient gets the full USDC amount or none of the purchase.
 
-**Stellar Testnet only. Mainnet is disabled.** [Inspect a two-wallet settlement on Stellar Expert](https://stellar.expert/explorer/testnet/tx/27881f2405a4286dc846945b92121095b5e41bdff89560801ee8129a2b019bd8)
+[Live app](https://crew-checkout.vercel.app/) · [Try the wallet-free demo](https://crew-checkout.vercel.app/#demo/2) · [Watch the walkthrough](judge/CrewCheckout-Demo.mp4) · [Developer SDK](https://crew-checkout.vercel.app/developers) · [Run locally](#run-locally)
 
-## The Story
+**Stellar Testnet only · Mainnet disabled** · [All 11 verified transaction hashes](#stellar-testnet-proof) · [Inspect a two-wallet payment](https://stellar.expert/explorer/testnet/tx/27881f2405a4286dc846945b92121095b5e41bdff89560801ee8129a2b019bd8)
 
-You’re planning a weekend in Lagos with two friends. The apartment costs 300 USDC. You have your 100. Ada has hers. Tobi has his. The host sends a link asking one of you to pay 300.
+## One weekend in Lagos
 
-**Between you, you can afford the apartment. So why can’t any of you book it?**
+It’s Tobi’s birthday. You and Ada have planned a weekend in Lagos with him. For once, everyone in the group chat agrees on the apartment, the concert and Sunday’s restaurant.
 
-Now imagine you’re the host. You agree to take three transfers. Two arrive, then the third guest drops out. Do you keep the apartment off the market while you wait? Or send two refunds and start again?
+Then the first payment link arrives.
 
-An expense tracker can tell you who owes you 100 after you’ve paid. It can’t help you find the other 200 at checkout.
+### Friday · The apartment costs 300 USDC
 
-![Illustrative weekend booking in Lagos with three equal shares](docs/screenshots/landing-hero.png)
+You have your 100 in USDC. Ada has hers in XLM. Tobi has 40 USDC and enough XLM to cover the other 60. Between you, you can afford the apartment. The booking site still wants one person to pay 300.
 
-## Introducing CrewCheckout
+“Pay now, we’ll send you our share” only works if somebody has the other 200.
 
-The host creates one order. You split it three ways and send Ada and Tobi private invitations. You pay in USDC. Ada uses XLM. Tobi has some of each and combines them. Everyone sees what they’re authorizing before they sign.
+The host has a problem too. If two transfers arrive and the third never does, should she turn away another guest or start sending refunds?
 
-Once everyone signs and Stellar confirms the payment, **the host gets 300 USDC in one confirmed transaction.** If Tobi never signs, nobody’s contribution moves. The host can confirm the booking without matching three transfers.
+![A Lagos apartment booking split three ways](docs/screenshots/landing-hero.png)
 
-That same weekend, you can create a **personal link** to pay a restaurant together. A concert organizer can **sell tickets** and check guests in at the door. And the apartment booking site can offer **Split with friends** through the **Node.js SDK**.
+With CrewCheckout, the booking site offers **Split with friends** beside **Pay in full**. Its developer uses the [Node.js SDK](https://crew-checkout.vercel.app/developers) to turn the existing reservation into one checkout. A host taking bookings over WhatsApp can create the same order in the [merchant dashboard](https://crew-checkout.vercel.app/sandbox#create) and send a private link.
 
-| Start here | What you can do |
-| --- | --- |
-| [Sell event tickets](https://crew-checkout.vercel.app/sandbox#tickets) | Publish ticket types and capacity, offer solo or group payment, and check guests in with a private code. |
-| [Add checkout to an existing store](https://crew-checkout.vercel.app/developers) | Generate a ticket button for a website or use the Node.js SDK to create orders and verify payment before delivery. |
-| [Split a payment with friends](https://crew-checkout.vercel.app/sandbox#split) | Pay another Stellar wallet together or collect contributions yourself. The seller needs no CrewCheckout account. |
-| [Accept a group order](https://crew-checkout.vercel.app/sandbox#create) | Set one USDC price, let buyers combine supported assets, track the result and refund each wallet its share if plans change. |
+You choose three equal shares. Ada opens her private invitation and connects Varial. Tobi uses a passkey wallet on a compatible device. Each invitation identifies a share. Each wallet proves who controls it.
+
+| Friend | What they approve | What the host receives |
+| --- | --- | ---: |
+| You | 100 USDC from your wallet | 100 USDC |
+| Ada | XLM up to her chosen limit | 100 USDC |
+| Tobi | 40 USDC plus enough XLM to cover the remaining 60 | 100 USDC |
+| **One Stellar transaction** | **Three independent approvals** | **300 USDC** |
+
+Tobi chooses **Combine assets**. Universal Payment Routing finds a conversion within his limit, so he can use both balances without leaving checkout. Joining moves no funds. Once everyone has joined, you select **Start signing**. Each of you reviews and signs the same transaction.
+
+If the final signature never arrives, nobody has paid for part of an apartment. If Stellar confirms the transaction, the booking site checks the order ID, merchant and total before releasing the booking confirmation. The host sees one paid order.
+
+### Saturday · Two friends buy one birthday ticket
+
+You and Ada want to surprise Tobi with a VIP ticket. You’re happy to split the price. The person at the entrance still needs to know exactly **how many people that purchase admits**.
+
+The promoter has a website but no ticketing backend. She creates an event, sets prices and capacity for each tier, then pastes a [ticket button](https://crew-checkout.vercel.app/developers#events) onto the site. She can share the same public event link on social media.
+
+![Choosing a ticket tier for a Lagos event](docs/screenshots/ticket-tiers.png)
+
+You select VIP and hold one available ticket for 15 minutes while you and Ada split the payment. Other guests can pay in full. Once your payment clears, you get one private admission code. At the door you show the reference and code for Tobi. The organizer checks him in once. A second attempt fails.
+
+**What if the promoter cancels the show?** With **Smart Refunds**, she opens the paid order and chooses **Start refund**. The app calculates how much each original wallet should receive. She reviews and signs one full or partial refund. You and Ada get your respective amounts back in USDC, even if Ada paid in XLM. Nobody has to redistribute the refund.
+
+### Sunday · The restaurant has never heard of CrewCheckout
+
+The bill is 60 USDC. The restaurant accepts Stellar USDC and shows you its receiving address. There’s no group checkout button, no integration and no reason for the waiter to open an account.
+
+This time **you create the checkout**. Open [Personal payment links](https://crew-checkout.vercel.app/sandbox#split), choose **Pay someone together**, verify the restaurant’s address and send Ada and Tobi their private invitations. You each approve a 20 USDC share. The restaurant receives 60 directly.
+
+If Ada already picked up the bill, she can instead choose **Collect contributions**. She leaves out her own 20 and asks you and Tobi for 20 each. The 40 goes to her wallet.
+
+![Setting up a personal collection for dinner](docs/screenshots/personal-collection.png)
+
+What if Tobi closes his tab before the confirmation appears? He can reopen **My activity** with the same wallet. If the network response was interrupted, CrewCheckout checks the original transaction hash before allowing a replacement. Nobody needs to send another payment just to find out whether the first one worked.
+
+**On Friday the store started checkout. On Saturday the promoter sold admission. On Sunday the friends started it themselves.** In each case, the group could pay together without handing its money to CrewCheckout.
+
+## What we built
+
+| Feature | What it does | Explore |
+| --- | --- | --- |
+| Atomic multi-wallet checkout | Accept one payer or split equally or by custom amounts across two to five wallets. | [Settlement proof](#stellar-testnet-proof) |
+| Personal payment links | Pay a third party together or collect contributions into the organizer’s wallet. | [Create a split](https://crew-checkout.vercel.app/sandbox#split) |
+| Merchant dashboard | Create orders, track confirmed USDC totals and record delivery. | [Create an order](https://crew-checkout.vercel.app/sandbox#create) |
+| Tickets and admission | Publish up to five tiers, manage capacity, recover tickets and check in each guest once. | [Create an event](https://crew-checkout.vercel.app/sandbox#tickets) · [Check in](https://crew-checkout.vercel.app/sandbox#checkin) |
+| Node.js SDK and API | Create orders from a server and verify payment before fulfillment. | [Integration guide](https://crew-checkout.vercel.app/developers) |
+| Embeddable ticket button | Connect a static website to a hosted event listing. | [Generate HTML](https://crew-checkout.vercel.app/developers#events) |
+| Universal Payment Routing | Combine two or three supported assets for one share, with a spending cap per conversion. | [See the operations](#two-wallets-three-operations-one-payment) |
+| Smart Refunds | Return full or partial merchant payments proportionally to original wallets. | [Refund evidence](#smart-refunds-on-the-same-10-usdc-purchase) |
+| Passkey wallets | Create a wallet on a compatible device, check balances and send or receive test assets. | [Wallet](https://crew-checkout.vercel.app/sandbox#wallet) |
+| Varial | Connect an existing desktop extension wallet on Stellar Testnet. | [Sandbox](https://crew-checkout.vercel.app/sandbox) |
+| Payment recovery and receipts | Reconcile pending submissions and revisit payment history. | [My activity](https://crew-checkout.vercel.app/sandbox#activity) |
+| Wallet-free demo | Try the merchant, group leader and payer roles on one device. | [Try demo](https://crew-checkout.vercel.app/#demo/2) |
+
+## Try it in the browser
+
+[Watch the captioned walkthrough](judge/CrewCheckout-Demo.mp4) · [Original demo on X](https://x.com/crewcheckout/status/2137673386616603045) · [Judge guide](judge/README.md)
+
+Open the [guided demo](https://crew-checkout.vercel.app/#demo/2). It simulates a smaller 10 USDC order on one device. No wallet or funds are required.
+
+1. Open the merchant link as the customer. Split the order into 4 USDC for Ada and 6 USDC for Tobi.
+2. Join as Ada with USDC. In Tobi’s invitation, choose **Simulate a price above my limit**. His 4 XLM cap blocks the payment. Choose **Refresh quote** and join within the limit.
+3. Start signing. Sign as Ada and check that the seller is still waiting. Sign as Tobi to see the full receipt. Delivery is a separate merchant action.
+
+**Joining moves no funds and reserves no balance.** In the [sandbox](https://crew-checkout.vercel.app/sandbox), use distinct Testnet wallets. The group leader sends a private link or QR code to each payer. Keep the leader link private. A name labels a share. A wallet signature proves control.
+
+The weekend is an illustrative story. The walkthrough simulates checkout. The ledger records below come from separate Stellar Testnet runs.
 
 ## Stellar Testnet proof
 
 CrewCheckout uses **classic Stellar transactions with multiple source accounts**. The checkout requires no custom contract, so the transaction hashes below are the evidence of settlement and rollback. Click a hash to open Stellar Expert or use Horizon to inspect the network record.
 
-**Verified on 31 December 2026.** All 11 hashes were recomputed from the transaction envelopes using the Stellar Testnet network passphrase and matched against Horizon. Ten transactions succeeded. One failed by design. The 300 USDC booking is an illustration. The tests used smaller amounts.
+**Verified on 31 December 2026.** All 11 hashes were recomputed from the transaction envelopes using the Stellar Testnet network passphrase and matched against Horizon. Ten transactions succeeded. One failed by design. The example below uses 10 test USDC.
 
 ### Two wallets. Three operations. One payment.
 
@@ -114,9 +177,7 @@ A server-created order settled for 10 USDC from two wallets in three operations.
 
 [`459465712c5361e5a09c0a647930d7aebc0b2824a876e778a9a914f900b6c3ea`](https://stellar.expert/explorer/testnet/tx/459465712c5361e5a09c0a647930d7aebc0b2824a876e778a9a914f900b6c3ea)
 
-<details>
-<summary>Two earlier mixed-asset settlements</summary>
-
+### Two earlier mixed-asset settlements
 
 **USDC and XLM payment** · Ledger 6,494,720 · [Horizon](https://horizon-testnet.stellar.org/transactions/182f8315e4edb3324421146ab8c7b0009da34efbdc8ed6238e52366161ce85d0) · [Operations](https://horizon-testnet.stellar.org/transactions/182f8315e4edb3324421146ab8c7b0009da34efbdc8ed6238e52366161ce85d0/operations)
 
@@ -132,32 +193,26 @@ A 4 USDC payment and 2.8825897 XLM converted to 6 USDC settled together. See the
 
 [Payment, rollback and refund records](docs/testnet-proof.json) · [Checkout runs](docs/checkout-runs.json)
 
-</details>
+## Using CrewCheckout
 
-## Judge walkthrough
+### Personal links
 
-[Watch the captioned walkthrough](judge/CrewCheckout-Demo.mp4) · [Original demo on X](https://x.com/crewcheckout/status/2137673386616603045) · [Judge guide](judge/README.md)
+**Pay someone together** supports two to five payers, including the organizer if they choose. Confirm the recipient’s address independently. The wallet must accept the full test USDC amount without a memo. **Collect contributions** accepts one to five other payers. The organizer receives the money and cannot pay into the same collection.
 
-Open the [guided demo](https://crew-checkout.vercel.app/#demo/2). It simulates a smaller 10 USDC order on one device. No wallet or funds are required.
+Reopen [My splits](https://crew-checkout.vercel.app/sandbox#splits) with the organizer wallet to resume or cancel. Cancellation cannot invalidate existing signatures. Wait for pending transactions to resolve before replacing an order. Personal links have no in-app refund.
 
-1. Open the merchant link as the customer. Split the order into 4 USDC for Ada and 6 USDC for Tobi.
-2. Join as Ada with USDC. In Tobi’s invitation, choose **Simulate a price above my limit**. His 4 XLM cap blocks the payment. Choose **Refresh quote** and join within the limit.
-3. Start signing. Sign as Ada and check that the seller is still waiting. Sign as Tobi to see the full receipt. Delivery is a separate merchant action.
-
-**Joining moves no funds and reserves no balance.** In the [sandbox](https://crew-checkout.vercel.app/sandbox), use distinct Testnet wallets. The group leader sends a private link or QR code to each payer. Keep the leader link private. A name labels a share. A wallet signature proves control.
-
-## How It Works
+### Merchant checkout
 
 Every role sees only the controls and information needed for its step. **Joining** proves wallet ownership and reserves your spot in the split—no funds move. **Signing** authorizes the frozen Stellar transaction once everyone has joined.
 
-### 1. Merchant
+#### 1. Merchant
 
 1. Connect Varial or create a Passkey wallet.
 2. Enter what you are selling, the USDC total, and the expiry window.
 3. Generate and share one private checkout link with your customer.
 4. Wait for verified on-chain settlement, then record delivery.
 
-### 2. Group Leader
+#### 2. Group Leader
 
 1. Open the merchant's link and choose **Pay in full** or **Split with friends**.
 2. Assign equal or custom shares (2–5 people) and indicate whether you are paying too.
@@ -166,7 +221,7 @@ Every role sees only the controls and information needed for its step. **Joining
 
 ![Group Leader Split & Private Invitations](docs/screenshots/group-split-invites.png)
 
-### 3. Participant
+#### 3. Participant
 
 1. Open your private invitation and review the merchant, order total, and your share.
 2. Choose a supported payment asset (USDC, XLM, or another supported Stellar asset with available liquidity) and set your spending limit if converting.
@@ -186,56 +241,11 @@ Every role sees only the controls and information needed for its step. **Joining
 
 </details>
 
-## How the alternatives compare
+### Ticket sales and admission
 
-| Question | Pay upfront and settle later | Send separate transfers | CrewCheckout group order |
-| --- | --- | --- | --- |
-| Who covers the full amount upfront? | One buyer | Nobody | Nobody |
-| What does the seller reconcile? | One payment | A transfer per person | One transaction for the full order |
-| What if one person drops out? | The buyer may be left covering the gap | Earlier transfers may need refunds | An incomplete group cannot settle |
-| What if a payer has the wrong asset? | Arrange repayment separately | Agree on an asset or swap first | Convert supported assets within the approved limit |
+Share the public listing freely. Keep the buyer’s checkout and admission code private. The reserving wallet can reopen the event and choose **Find my tickets**. A split funds one admission. A fully refunded ticket cannot be checked in.
 
-## Merchant orders, routing and Smart Refunds
-
-The merchant dashboard shows confirmed USDC totals, order history and delivery status. The seller can track each purchase from the first invitation through settlement and any later refund.
-
-**Combine assets** supports two or three assets for one share. Stellar’s `pathPaymentStrictReceive` fixes the USDC output and caps the input with `sendMax`. The buyer reviews the route and maximum spend before signing. A quote does not reserve liquidity. Only supported assets with an available route can convert.
-
-**The booking is cancelled. Who gets the money back?**
-
-The merchant opens the paid order, chooses a full or partial refund and reviews each destination before signing. CrewCheckout calculates the proportional amounts and returns USDC to the original payer wallets. The group leader never has to redistribute the refund.
-
-Refunds are new merchant-authorized transactions. Each wallet needs an authorized USDC trustline with enough room, including buyers who originally paid in XLM.
-
-## Personal payment links
-
-Dinner is over. The restaurant accepts Stellar USDC and gives you its receiving address. Nobody at the table wants to collect money in their own wallet or keep track of who has paid.
-
-**Pay someone together** lets an organizer enter the recipient’s address, set the total and send private shares to two to five payers. The organizer can join too. The restaurant receives the payment directly. Confirm the recipient independently and use a wallet that accepts test USDC without a memo.
-
-**Collect contributions** serves a different situation. If Ada already covered dinner, she can request only what her friends owe. One to five other people pay her wallet. Ada leaves her own share out.
-
-![Collecting 60 USDC for dinner using a sample personal payment link](docs/screenshots/personal-collection.png)
-
-Reopen [My splits](https://crew-checkout.vercel.app/sandbox#splits) with the organizer wallet to resume or stop collection. Cancellation cannot invalidate signatures already given. Wait for a pending result before starting over. Personal links have no in-app refund. An organizer cannot reverse a payment sent to someone else.
-
-[Create a personal link](https://crew-checkout.vercel.app/sandbox#split) · [Direct split on Testnet](https://stellar.expert/explorer/testnet/tx/2c337baec900b5723e84cce27d1a652d0eb9612496787aecbb33ccfb8527e96c) · [Collection on Testnet](https://stellar.expert/explorer/testnet/tx/4f3dbe31a5b297e7476c6fe12f083338ae1f1d8113f5f89dbc1e9da9de99d03c)
-
-## Sell tickets from the event page to the door
-
-Imagine a Lagos club selling regular, VIP and backstage tickets. The organizer needs to know how many places are left and whether the person at the door has already entered. A payment screenshot answers neither question.
-
-With CrewCheckout, the organizer publishes **one public event link**. Buyers can see the available tiers and prices before connecting a wallet.
-
-| Organizer | Buyer | At the door |
-| --- | --- | --- |
-| Set the venue, local start time, sales deadline, prices and capacity for up to five ticket types. | Choose an available tier, hold one ticket for 15 minutes, then pay alone or split the cost with friends. | The buyer shows the reference and private admission code. The organizer verifies the ticket and checks it in once. |
-
-![Buyer selecting a VIP ticket in the app using a sample Lagos event](docs/screenshots/ticket-tiers.png)
-
-**Splitting the price does not multiply the ticket.** If three friends contribute to one VIP ticket, the group buys one admission. The reserving wallet can reopen the event and choose **Find my tickets**. A second check-in or a fully refunded ticket is rejected.
-
-[Publish an event](https://crew-checkout.vercel.app/sandbox#tickets) · [Check in guests](https://crew-checkout.vercel.app/sandbox#checkin) · [Solo ticket payment](https://stellar.expert/explorer/testnet/tx/e2cfcf3a9f5c5d0c3cfada2394de601fb6e499d571e191c9c2f65b5daa7ad4f6) · [Split ticket payment](https://stellar.expert/explorer/testnet/tx/bce09d17f408da028d2955fe50fdcc6f3b3eef1c31501cfb4cd949fdee415fa3)
+New holds close 15 minutes before the event or at the organizer’s earlier deadline. Unpaid holds expire, while unresolved submissions keep their place until reconciliation. [Read the inventory and check-in rules](docs/PRODUCT.md).
 
 ## Developer SDK and ticket buttons
 
@@ -291,6 +301,16 @@ Implement `fulfillOnce` in your store with a unique record per purchase. A redir
 
 [Integration guide](docs/PRODUCT.md) · [SDK checkout on Testnet](https://stellar.expert/explorer/testnet/tx/459465712c5361e5a09c0a647930d7aebc0b2824a876e778a9a914f900b6c3ea) · [SDK tests](tests/sdk.test.mjs)
 
+## Universal Payment Routing
+
+**Combine assets** supports two or three assets for one share. Stellar’s `pathPaymentStrictReceive` fixes the USDC output and caps the input with `sendMax`. The buyer reviews the route and maximum spend before signing. A quote does not reserve liquidity. Only supported assets with an available route can convert.
+
+## Smart Refunds
+
+The merchant opens the paid order, chooses a full or partial refund and reviews each destination before signing. CrewCheckout calculates the proportional amounts and returns USDC to the original payer wallets. The group leader never has to redistribute the refund.
+
+Refunds are new merchant-authorized transactions. Each wallet needs an authorized USDC trustline with enough room, including buyers who originally paid in XLM.
+
 ## Wallets and recovery
 
 Create a passkey wallet on a compatible device or connect the Varial desktop extension. The built-in wallet supports receiving by address or QR code, checking balances and payment history, and sending assets with an optional memo. Each payer needs a distinct wallet. [My activity](https://crew-checkout.vercel.app/sandbox#activity) lets buyers revisit their own receipts.
@@ -323,6 +343,15 @@ flowchart TD
 
 **Boundaries.** A wallet proof does not verify the seller’s reputation. Check the receiving address and terms. Signing has a deadline of up to five minutes, bounded by order expiry. A pending result can outlive the checkout timer. Wait for reconciliation before delivering or retrying. Keep private links and API keys out of public posts.
 
+## How group payments compare
+
+| Question | Pay upfront and settle later | Send separate transfers | CrewCheckout group order |
+| --- | --- | --- | --- |
+| Who covers the full amount upfront? | One buyer | Nobody | Nobody |
+| What does the seller reconcile? | One payment | A transfer per person | One transaction for the full order |
+| What if one person drops out? | The buyer may be left covering the gap | Earlier transfers may need refunds | An incomplete group cannot settle |
+| What if a payer has the wrong asset? | Arrange repayment separately | Agree on an asset or swap first | Convert supported assets within the approved limit |
+
 ## Run locally
 
 Use Node.js 24.2+ and npm 11+. No hosted credentials are needed for local SQLite.
@@ -345,7 +374,6 @@ npm run build
 **Release scope** — Stellar Testnet only. Mainnet is disabled. Automated browser checks used independent SDK signers. Physical cross-device wallet testing and an independent security review remain open. Regular payment links do not reserve external inventory or guarantee delivery.
 
 [Product and SDK instructions](docs/PRODUCT.md) · [Architecture](docs/ARCHITECTURE.md) · [Security notes](docs/SECURITY.md) · [Vercel and Neon](docs/VERCEL.md) · [Judge guide](judge/README.md) · [MIT license](LICENSE)
-
 
 <details>
 <summary>Reproduce a Testnet checkout with disposable SDK signers</summary>
