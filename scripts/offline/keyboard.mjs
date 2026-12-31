@@ -11,13 +11,13 @@ try {
     p.setDefaultTimeout(4500)
     await p.goto(pathToFileURL('CrewCheckout-Preview.html').href)
     for (const name of [
-      'Walk through a sale',
+      'Try demo',
       'Next, open as customer',
       'Split 4 USDC + 6 USDC',
       'Next, open the invite for Ada',
-      'Simulate joining as Ada',
+      'Simulate joining in USDC as Ada',
       'Next, open the invite for Tobi',
-      'Simulate joining as Tobi',
+      'Simulate joining in XLM as Tobi',
       'Start signing',
       'Simulate signing as Ada',
       'Simulate signing as Tobi',

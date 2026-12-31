@@ -55,10 +55,10 @@ try {
         : ["/", "/sandbox#pay/test/example", "/mainnet#create"]) {
         await page.goto(url + path);
         await page
-          .getByRole("heading", { name: "Live payments are closed." })
+          .getByRole("heading", { name: "Live Mainnet payments are locked." })
           .waitFor();
         assert.equal(
-          await page.getByRole("link").getAttribute("href"),
+          await page.getByRole("link", { name: "Open Sandbox" }).getAttribute("href"),
           role === "sandbox"
             ? "/sandbox"
             : "https://sandbox.example.com/sandbox",
@@ -66,9 +66,9 @@ try {
       }
       if (role === "sandbox") {
         await page.goto(url + "/sandbox");
-        await page.getByText("Walk through a sale").click();
+        await page.getByRole("link", { name: "Try demo" }).click();
         await page
-          .getByText("Walk through a sale")
+          .getByRole("link", { name: "Try demo" })
           .waitFor({ state: "hidden" });
         await page.locator("button").first().waitFor({ state: "attached" });
       } else {

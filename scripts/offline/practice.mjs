@@ -26,7 +26,7 @@ try {
       await button.focus()
       await p.keyboard.press('Enter')
     }
-    await press('Walk through a sale')
+    await press('Try demo')
     await press('Next, open as customer')
     await press('Split 4 USDC + 6 USDC')
     for (const name of ['Ada', 'Tobi']) {
@@ -39,12 +39,13 @@ try {
         await press('Simulate a price above my limit')
         assert(
           await p
-            .getByRole('button', { name: 'Simulate joining as Tobi' })
+            .getByRole('button', { name: 'Simulate joining in XLM as Tobi' })
             .isDisabled(),
         )
         await press('Refresh quote')
       }
-      await press('Simulate joining as ' + name)
+      const asset = name === 'Ada' ? 'USDC' : 'XLM'
+      await press('Simulate joining in ' + asset + ' as ' + name)
     }
     await press('Start signing')
     await press('Simulate signing as Ada')
