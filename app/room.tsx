@@ -148,7 +148,7 @@ function GroupSteps({ view }: { view: View }) {
               name +
               (i < step
                 ? ' complete'
-                : step === i && !ready
+                : step === i
                   ? ' in progress'
                   : ' waiting')
             }
@@ -183,7 +183,7 @@ export default function Room({
   offline?: boolean
 }) {
   const demoKey =
-    draft && /^#(demo\/[2-5]|buyer)$/.test(route)
+    draft && /^#(demo\/(?:[2-5]|ticket|personal)|buyer)$/.test(route)
       ? 'crew:practice:v3:' + route
       : ''
   const [v, set] = useState<View | undefined>(() => {
@@ -214,6 +214,7 @@ export default function Room({
           me: -1,
           confirmedAt: now(),
           fee: String(v.shares.length * 100),
+          ...(v.eventId ? { admission: v.admission || 'VIP-4829-DEMO' } : {}),
           shares: v.shares.map((s) => ({
             ...s,
             spent:
@@ -274,7 +275,8 @@ export default function Room({
   }, [error, busy])
   const previous = useRef('')
   const demo = !!draft
-  const guided = demo && route === '#demo/2'
+  const guided =
+    demo && ['#demo/2', '#demo/ticket', '#demo/personal'].includes(route)
   const [own, setOwn] = useOwnShare(v, demo)
   const activeTimer =
     !!v &&
@@ -685,7 +687,15 @@ export default function Room({
       })
       notify('Demo share reset. Other invites are unchanged.')
     }
-    if (action === 'deliver') practice({ ...view, delivered: true })
+    if (action === 'deliver') {
+      if (view.eventId && view.admission && admission.trim() !== view.admission) {
+        err('Enter the demo admission code: ' + view.admission)
+        return
+      }
+      practice({ ...view, delivered: true })
+      show('')
+      setAdmission('')
+    }
     if (action === 'cancel')
       practice({ ...view, status: 'cancelled', uncertain: signing })
     if (action === 'retry' && draft)
@@ -1105,19 +1115,45 @@ export default function Room({
           )}
           {v.eventId && (
             <div className="receiptNext">
-              <strong>{v.title} · One admission</strong>
+              <strong>
+                {v.title} ·{' '}
+                {(v.ticketCount || 1) > 1
+                  ? `${v.ticketCount} admissions`
+                  : 'One admission'}
+              </strong>
               <p>
                 {v.eventDate} {v.eventTime} {v.timeZone} · {v.venue}
               </p>
               {done ? (
                 v.delivered ? (
-                  'Checked in'
+                  (v.ticketCount || 1) > 1
+                    ? `All ${v.ticketCount} tickets checked in`
+                    : 'Checked in'
                 ) : returned ? (
                   'Ticket refunded'
                 ) : refundActive ? (
                   'Wait for the refund result.'
                 ) : admin ? (
-                  'Ask for the private entry code before admitting the buyer.'
+                  (v.ticketCount || 1) > 1
+                    ? `Checked in ${v.checkedInCount || 0} of ${v.ticketCount} tickets. Ask each guest for their private entry code.`
+                    : 'Ask for the private entry code before admitting the buyer.'
+                ) : v.admissions?.length ? (
+                  <>
+                    <p>
+                      Show each guest’s code and the order reference at entry.
+                      Keep them private.
+                    </p>
+                    <ul style={{ listStyle: 'none', padding: 0, display: 'grid', gap: 6 }}>
+                      {v.admissions.map((item, idx) => (
+                        <li key={item.code}>
+                          <small>Ticket {idx + 1}: </small>
+                          <strong data-testid="admission">{item.code}</strong>{' '}
+                          {item.used && <small>(Used)</small>}
+                        </li>
+                      ))}
+                    </ul>
+                    <p>{v.reference}</p>
+                  </>
                 ) : v.admission ? (
                   <>
                     <p>
@@ -1260,7 +1296,7 @@ export default function Room({
                     className="text violet"
                     target="_blank"
                     rel="noreferrer"
-                    href="https://horizon-testnet.stellar.org/transactions/9e2c98b296012e24cf86934c09faca04019187072292eb13eae1bbedffda0563/operations"
+                    href="https://stellar.expert/explorer/testnet/tx/9e2c98b296012e24cf86934c09faca04019187072292eb13eae1bbedffda0563"
                   >
                     View a separate Testnet example <ExternalLink />
                   </a>
@@ -1311,7 +1347,9 @@ export default function Room({
                   <button
                     className="primary"
                     disabled={disabled}
-                    onClick={() => (demo ? update('deliver') : show('deliver'))}
+                    onClick={() =>
+                      demo && !v.eventId ? update('deliver') : show('deliver')
+                    }
                   >
                     {v.eventId ? 'Check in ticket' : 'Mark as delivered'}{' '}
                     <Check />
@@ -2456,11 +2494,13 @@ export default function Room({
               Admission code
               <input
                 autoComplete="off"
+                placeholder={demo ? v.admission : undefined}
                 value={admission}
                 onChange={(e) => setAdmission(e.target.value)}
               />
             </label>
           )}
+          {error && <div role="alert">{error}</div>}
           <button
             className="primary"
             disabled={disabled}

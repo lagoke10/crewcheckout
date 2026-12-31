@@ -54,16 +54,19 @@ async function readBody(req: Request) {
 }
 
 export async function handleCrew(req: Request, server = false) {
-  const origin = server ? new URL(req.url).origin : req.headers.get('origin'),
+  const reqOrigin = new URL(req.url).origin
+  const origin = server ? reqOrigin : req.headers.get('origin'),
     site = req.headers.get('sec-fetch-site')
+  const allowed = new Set(
+    (process.env.CREW_ALLOWED_ORIGINS || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  )
+  allowed.add(reqOrigin)
   if (
     !origin ||
-    (!server &&
-      origin &&
-      ![
-        'https://' + req.headers.get('host'),
-        'http://' + req.headers.get('host'),
-      ].includes(origin)) ||
+    (!server && !allowed.has(origin)) ||
     (!server && site && site !== 'same-origin' && site !== 'none')
   )
     return respond({ error: 'Open the original checkout link.' }, 403)

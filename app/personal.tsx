@@ -196,7 +196,10 @@ export function PersonalSplit({ addr, openWallet }: WalletProps) {
         <h1>Split a payment</h1>
         <p>
           Choose who receives the money. Next, set each share and send private
-          invites.
+          invites.{' '}
+          <a className="violet" href="#splits">
+            My splits →
+          </a>
         </p>
       </div>
       <form
@@ -365,8 +368,18 @@ export function PersonalHistory({ addr, openWallet }: WalletProps) {
   const [busy, wait] = useState(false)
   const [error, warn] = useState('')
   const [stopping, stop] = useState<PersonalOrder>()
+  const active = useRef(0)
+  useEffect(() => {
+    active.current += 1
+    list(undefined)
+    next(false)
+    warn('')
+    stop(undefined)
+    wait(false)
+  }, [addr])
   async function cancel(order: PersonalOrder) {
     if (!addr || busy) return
+    const generation = active.current
     wait(true)
     warn('')
     try {
@@ -376,6 +389,7 @@ export function PersonalHistory({ addr, openWallet }: WalletProps) {
         { id, token: leader, reference, attempt },
         addr,
       )
+      if (generation !== active.current) return
       list((old) =>
         old?.map((item) =>
           item.id === id
@@ -384,14 +398,18 @@ export function PersonalHistory({ addr, openWallet }: WalletProps) {
         ),
       )
     } catch (e) {
+      if (generation !== active.current) return
       warn((e as Error).message)
     } finally {
-      stop(undefined)
-      wait(false)
+      if (generation === active.current) {
+        stop(undefined)
+        wait(false)
+      }
     }
   }
   async function load(offset = 0) {
     if (busy || !addr) return
+    const generation = active.current
     wait(true)
     warn('')
     try {
@@ -406,6 +424,7 @@ export function PersonalHistory({ addr, openWallet }: WalletProps) {
             throw reason
           })
         : await authorized('personalHistory', payload, addr)
+      if (generation !== active.current) return
       list((old) =>
         offset
           ? [
@@ -419,9 +438,10 @@ export function PersonalHistory({ addr, openWallet }: WalletProps) {
       )
       next(result.hasMore)
     } catch (e) {
+      if (generation !== active.current) return
       warn((e as Error).message)
     } finally {
-      wait(false)
+      if (generation === active.current) wait(false)
     }
   }
   return (

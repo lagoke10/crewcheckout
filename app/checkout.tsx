@@ -5,7 +5,7 @@ import {
   ShoppingBag,
   FilePlus2,
   Ticket,
-  FlaskConical,
+  Code2,
   ReceiptText,
   Wallet,
   ArrowRight,
@@ -281,6 +281,19 @@ function Welcome({
           </div>
         </div>
       )}
+      <div
+        className="welcomeFoot"
+        style={{ marginTop: 18, justifyContent: 'space-between' }}
+      >
+        <a className="text" href="/start">
+          ← Back to environment chooser
+        </a>
+        {!isMainnet && (
+          <a className="text violet" href="#demo/2">
+            Try wallet-free demo →
+          </a>
+        )}
+      </div>
     </section>
   )
 }
@@ -459,11 +472,11 @@ function Overview({
 function History({
   overview,
   addr,
-  connect,
+  openWallet,
   duplicate,
 }: {
   addr: string
-  connect: Connect
+  openWallet: () => void
   overview: boolean
   duplicate: (d: Fields) => void
 }) {
@@ -513,8 +526,11 @@ function History({
     }
   }
   async function load(mode: 'verify' | 'session' | 'more' | 'refresh') {
-    const merchant = addr || (await connect())
-    if (!merchant) return
+    if (!addr) {
+      openWallet()
+      return
+    }
+    const merchant = addr
     const payload = { merchant, offset: mode === 'more' ? offset : 0 }
     const result =
       mode === 'verify'
@@ -1005,11 +1021,11 @@ function activityStatus(a: PayerActivity) {
 }
 function BuyerActivity({
   addr,
-  connect,
+  openWallet,
   personal,
 }: {
   addr: string
-  connect: Connect
+  openWallet: () => void
   personal: boolean
 }) {
   const [listed, setOwner] = useState('')
@@ -1039,8 +1055,11 @@ function BuyerActivity({
     setBusy(true)
     setFailure('')
     try {
-      const payer = addr || (await connect())
-      if (!payer) return
+      if (!addr) {
+        openWallet()
+        return
+      }
+      const payer = addr
       const payload =
         mode === 'more' && cursor ? { payer, before: cursor } : { payer }
       const result =
@@ -1285,6 +1304,53 @@ function example(count: number): View {
     ),
   }
 }
+function exampleTicket(): View {
+  return {
+    id: 'demo',
+    eventId: 'demo-vip',
+    venue: 'Lagos City Hall',
+    eventDate: '2027-03-20',
+    eventTime: '19:00',
+    timeZone: 'Africa/Lagos',
+    delivery: 'One VIP admission. Show your order reference and private code.',
+    support: 'tickets@example.com',
+    policy: 'Full manual refund if the organizer cancels.',
+    seller: 'Courtyard Live',
+    title: 'VIP Entry · Courtyard Night',
+    total: '10',
+    reference: 'tk-demo-vip-01',
+    merchant: 'Courtyard Live · Demo wallet',
+    admission: 'VIP-4829-DEMO',
+    attempt: 1,
+    me: -1,
+    status: 'allocating',
+    expires: Math.floor(Date.now() / 1000) + 900,
+    shares: ['4', '6'].map((amount, i) => ({
+      amount,
+      name: ['Ada', 'Tobi'][i],
+    })),
+  }
+}
+function examplePersonal(): View {
+  return {
+    id: 'demo',
+    kind: 'personal',
+    creator: 'You · Demo wallet',
+    seller: 'Ocean View Restaurant',
+    title: 'Sunday dinner split',
+    total: '60',
+    reference: 'SPLIT-60',
+    merchant: 'Restaurant · Demo wallet',
+    attempt: 1,
+    me: -2,
+    status: 'allocating',
+    expires: Math.floor(Date.now() / 1000) + 1800,
+    shares: ['20', '20', '20'].map((amount, i) => ({
+      amount,
+      name: ['You', 'Ada', 'Tobi'][i],
+    })),
+  }
+}
 export default function Checkout({
   offline = false,
   hosted = false,
@@ -1301,6 +1367,7 @@ export default function Checkout({
   const copy = useRef<Fields | undefined>(undefined)
   const [personal, selectPersonal] = useState('')
   const [route, go] = useState(''),
+    [resolved, markResolved] = useState(false),
     [role, setRole] = useState<number>(),
     [addr, setAddr] = useState(''),
     [modal, show] = useState(''),
@@ -1318,14 +1385,19 @@ export default function Checkout({
       setRole(undefined)
       selectPersonal('')
       go(next)
+      markResolved(true)
       show('')
       err('')
       preview(
         next === '#buyer'
           ? { ...example(2), status: 'open', me: 1 }
-          : preset
-            ? example(+preset[1])
-            : undefined,
+          : next === '#demo/ticket'
+            ? exampleTicket()
+            : next === '#demo/personal'
+              ? examplePersonal()
+              : preset
+                ? example(+preset[1])
+                : undefined,
       )
       const saved =
         ['', '#home', '#steps', '#stellar', '#uses', '#questions'].includes(
@@ -1469,6 +1541,14 @@ export default function Checkout({
     reset((x) => x + 1)
     location.hash = 'create'
   }
+  if (!resolved && (sandbox || mainnetMode)) {
+    return (
+      <div
+        className="workspace"
+        style={{ minHeight: '100svh', background: 'var(--bg, #faf9f3)' }}
+      />
+    )
+  }
   if (
     !mainnetMode &&
     ['', '#home', '#steps', '#stellar', '#uses', '#questions'].includes(route)
@@ -1495,21 +1575,24 @@ export default function Checkout({
   const ticketRoute =
     !mainnetMode &&
     !offline &&
-    (route === '#tickets' || route.startsWith('#event/'))
+    (route === '#tickets' ||
+      route === '#events' ||
+      route.startsWith('#event/'))
   const personalRoute =
     !mainnetMode && !offline && ['#split', '#splits'].includes(effectiveRoute)
   const merchant =
     !room &&
     !offline &&
     !needsOnboarding &&
+    effectiveRoute !== '#setup' &&
     (checkInRoute ||
+      personalRoute ||
       [
         '#create',
         '#history',
         '#tickets',
         '#developer',
         '#overview',
-        '#setup',
         '#activity',
         '#wallet',
       ].includes(effectiveRoute))
@@ -1575,30 +1658,29 @@ export default function Checkout({
                 <Wallet />
                 Wallet
               </a>
-              <button onClick={() => open('records')}>
-                <FlaskConical />
-                Examples
-              </button>
+              {!mainnetMode && (
+                <>
+                  <a
+                    href="#split"
+                    aria-current={personalRoute ? 'page' : undefined}
+                  >
+                    <Link2 />
+                    Splits
+                  </a>
+                  <a
+                    href="#developer"
+                    aria-current={
+                      effectiveRoute === '#developer' ? 'page' : undefined
+                    }
+                  >
+                    <Code2 />
+                    Developers
+                  </a>
+                </>
+              )}
             </nav>
           )}
-          {personalRoute && (
-            <nav aria-label="Personal payments">
-              <a
-                href="#split"
-                aria-current={route === '#split' ? 'page' : undefined}
-              >
-                New split
-              </a>
-              <a
-                href="#splits"
-                aria-current={route === '#splits' ? 'page' : undefined}
-              >
-                My splits
-              </a>
-              <a href="#activity">My activity</a>
-            </nav>
-          )}
-          {!room && !merchant && !needsOnboarding && !personalRoute && (
+          {!room && !merchant && !needsOnboarding && effectiveRoute !== '#setup' && (
             <nav aria-label="Merchant">
               <a
                 aria-current={effectiveRoute === '#create' ? 'page' : undefined}
@@ -1721,10 +1803,11 @@ export default function Checkout({
           />
         ) : ticketRoute ? (
           <Tickets
-            key={route.startsWith('#event/') ? route : route + addr}
+            key={route === '#events' || route.startsWith('#event/') ? route : route + addr}
             addr={addr}
             openWallet={() => open('wallet')}
-            id={route.split('/')[1]}
+            id={route.startsWith('#event/') ? route.split('/')[1] : undefined}
+            browse={route === '#events'}
           />
         ) : personalRoute ? (
           route === '#split' ? (
@@ -1751,12 +1834,15 @@ export default function Checkout({
               unlock={async () => {
                 await connectPasskey('unlock')
               }}
+              create={async () => {
+                await connectPasskey('create')
+              }}
             />
           </section>
         ) : effectiveRoute === '#activity' && !offline ? (
           <BuyerActivity
             addr={addr}
-            connect={connect}
+            openWallet={() => open('wallet')}
             personal={!mainnetMode}
           />
         ) : (effectiveRoute === '#history' || effectiveRoute === '#overview') &&
@@ -1764,7 +1850,7 @@ export default function Checkout({
           <History
             overview={effectiveRoute === '#overview'}
             addr={addr}
-            connect={connect}
+            openWallet={() => open('wallet')}
             duplicate={(fields) => {
               copy.current = fields
               reset((n) => n + 1)

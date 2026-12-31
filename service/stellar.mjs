@@ -8,6 +8,7 @@ import {
   xdr,
 } from '@stellar/stellar-sdk'
 import { review, units, checkSignerAccount } from '../prototype/signatures.mjs'
+import { canUseMainnet } from './deployment.mjs'
 import { getNetwork } from './network.mjs'
 
 function activeConfig() {
@@ -65,7 +66,9 @@ export async function horizon(path, { body, missing, snapshotLedger } = {}) {
   const { horizonUrl, label, isMainnet } = activeConfig()
   if (body)
     check(
-      !isMainnet && new URL(horizonUrl).hostname !== 'horizon.stellar.org',
+      isMainnet
+        ? canUseMainnet()
+        : new URL(horizonUrl).hostname !== 'horizon.stellar.org',
       'Mainnet submission is disabled.',
     )
   let response

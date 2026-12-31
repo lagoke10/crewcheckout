@@ -61,6 +61,9 @@ export type View = {
   receivedAt?: number
   eventId?: string
   admission?: string
+  admissions?: Array<{ code: string; used: boolean }>
+  ticketCount?: number
+  checkedInCount?: number
   venue?: string
   startsAt?: number
   eventTime?: string

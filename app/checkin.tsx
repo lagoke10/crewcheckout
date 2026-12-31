@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { call, CheckoutError, money, short, units, type View } from './core'
 import { authorized } from './identity'
 import './tickets.css'
@@ -33,20 +33,54 @@ export function CheckIn({
   const [confirmed, setConfirmed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [summary, setSummary] = useState<{
+    title: string
+    totalSold: number
+    totalCheckedIn: number
+  }>()
+  const active = useRef(0)
   const order = ticket?.order
   const reason = order && blocked(order)
 
+  useEffect(() => {
+    if (!eventId) {
+      setSummary(undefined)
+      return
+    }
+    let live = true
+    call('event', { id: eventId })
+      .then((data) => {
+        if (live && data?.stats)
+          setSummary({
+            title: data.title,
+            totalSold: data.stats.totalSold ?? 0,
+            totalCheckedIn: data.stats.totalCheckedIn ?? 0,
+          })
+      })
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [eventId, confirmed])
+
   function reset() {
+    active.current += 1
     setTicket(undefined)
     setConfirmed(false)
     setError('')
     setCode('')
     setReference('')
+    setBusy(false)
   }
+
+  useEffect(() => {
+    reset()
+  }, [addr, eventId])
 
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (!addr || busy || confirmed || reason) return
+    const generation = active.current
     setBusy(true)
     setError('')
     try {
@@ -57,6 +91,7 @@ export function CheckIn({
           addr,
         )
         const view: View = await call('get', { id, token: admin })
+        if (generation !== active.current) return
         if (
           view.id !== id ||
           view.me !== -1 ||
@@ -84,13 +119,22 @@ export function CheckIn({
           },
           addr,
         )
-        if (result.id !== id || !result.delivered)
+        if (generation !== active.current) return
+        if (result.id !== id)
           throw Error(
             'Check-in was not confirmed. Look up the ticket again before entry.',
           )
-        setConfirmed(true)
+        if (result.delivered) {
+          setConfirmed(true)
+        } else {
+          setTicket({ order: result, token: ticket.token })
+          setError(
+            `Ticket checked in (${result.checkedInCount ?? 0} / ${result.ticketCount ?? 1}). Enter the next guest’s code.`,
+          )
+        }
       }
     } catch (err) {
+      if (generation !== active.current) return
       if (
         ticket &&
         err instanceof CheckoutError &&
@@ -109,8 +153,10 @@ export function CheckIn({
         )
       }
     } finally {
-      setCode('')
-      setBusy(false)
+      if (generation === active.current) {
+        setCode('')
+        setBusy(false)
+      }
     }
   }
 
@@ -125,11 +171,26 @@ export function CheckIn({
           Verify the event and the buyer’s private code. Only admit one person
           after check-in succeeds.
         </p>
+        {summary && (
+          <p className="ticketProgress">
+            <strong>{summary.title}</strong> · Checked in{' '}
+            {summary.totalCheckedIn} / {summary.totalSold} sold
+          </p>
+        )}
       </div>
       {!addr ? (
-        <button className="primary" onClick={openWallet}>
-          Connect merchant wallet
-        </button>
+        <div
+          className="card"
+          style={{ display: 'grid', gap: 14, justifyItems: 'start' }}
+        >
+          <p style={{ margin: 0 }}>
+            Connect your event organizer wallet (Passkey or Varial) to verify
+            tickets and record check-ins.
+          </p>
+          <button className="primary" onClick={openWallet}>
+            Connect merchant wallet
+          </button>
+        </div>
       ) : (
         <form className="card ticketLink" onSubmit={submit}>
           <small>Merchant · {short(addr)} · Testnet</small>

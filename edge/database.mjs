@@ -60,6 +60,22 @@ export class DatabaseSync {
       return {
         all: () => db.crew.filter((r) => !r.hash).map((r) => ({ id: r.id })),
       }
+    if (
+      normalize(sql) ===
+      "select id,body from crew where json_extract(body,'$.status')='catalog'"
+    )
+      return {
+        all: () =>
+          db.crew
+            .filter((r) => {
+              try {
+                return JSON.parse(r.body).status === 'catalog'
+              } catch {
+                return false
+              }
+            })
+            .map((r) => ({ id: r.id, body: r.body })),
+      }
     switch (normalize(sql)) {
       case normalize(sqliteInventory):
         // The durable query already selected one generation per slot. A

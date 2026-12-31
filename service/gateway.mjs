@@ -17,6 +17,7 @@ export const accountLimits = Object.freeze({
   sdkStatus: 240,
   publishEvent: 10,
   myEvents: 60,
+  publicEvents: 120,
   event: 120,
   reserveTicket: 15,
   myTickets: 60,
@@ -138,6 +139,7 @@ export function createGateway(
     if (
       [
         'event',
+        'publicEvents',
         'publishEvent',
         'myEvents',
         'reserveTicket',
@@ -145,7 +147,8 @@ export function createGateway(
       ].includes(action)
     ) {
       requireThat(!getNetwork().isMainnet, 'Tickets are Testnet-only.')
-      if (action === 'event') return response(await store.tickets(intent))
+      if (action === 'event' || action === 'publicEvents')
+        return response(await store.tickets(intent))
       const signer = ['reserveTicket', 'myTickets'].includes(action)
         ? intent.buyer
         : merchant

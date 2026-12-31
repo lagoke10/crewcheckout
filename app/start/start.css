@@ -8,7 +8,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 20px 6%;
+  padding: 14px 6%;
   border-bottom: 1px solid var(--border, #d5ded4);
   flex-wrap: wrap;
 }
@@ -32,7 +32,7 @@
 .startMain {
   max-width: 1040px;
   margin: 0 auto;
-  padding: clamp(44px, 7vh, 84px) 6%;
+  padding: clamp(22px, 3.2vh, 42px) 6%;
 }
 .startEyebrow {
   display: inline-block;
@@ -44,25 +44,25 @@
   margin-bottom: 12px;
 }
 .startMain h1 {
-  font: normal clamp(40px, 5vw, 66px) / 1.06 var(--book, Instrument, Georgia, serif);
+  font: normal clamp(36px, 4.4vw, 56px) / 1.06 var(--book, Instrument, Georgia, serif);
   letter-spacing: -0.01em;
-  margin: 0 0 14px;
+  margin: 0 0 10px;
 }
 .startLead {
-  font-size: clamp(16px, 1.35vw, 19px);
+  font-size: clamp(16px, 1.3vw, 18px);
   color: var(--faint, #50635b);
   max-width: 640px;
-  margin: 0 0 40px;
-  line-height: 1.55;
+  margin: 0 0 26px;
+  line-height: 1.5;
 }
 .modeGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
+  gap: 20px;
 }
 .modeCard {
   border-radius: 20px;
-  padding: clamp(24px, 3.2vw, 38px);
+  padding: clamp(20px, 2.5vw, 30px);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -166,6 +166,53 @@
 .modeSubLinks svg {
   width: 15px;
   height: 15px;
+}
+.demoStrip {
+  margin-top: 16px;
+  padding: 14px 20px;
+  border-radius: 16px;
+  border: 1px solid var(--border, #d5ded4);
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.demoStrip > div:first-child {
+  flex: 1 1 260px;
+}
+.demoStrip strong {
+  display: block;
+  font-size: 15px;
+  color: var(--pine, #073e34);
+  margin-bottom: 2px;
+}
+.demoStrip p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--faint, #50635b);
+}
+.demoBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 14px;
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--pine, #073e34);
+  color: var(--pine, #073e34);
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.demoBtn:hover {
+  background: var(--sage, #e7efdc);
+}
+.demoBtn svg {
+  width: 16px;
+  height: 16px;
 }
 @media (max-width: 780px) {
   .modeGrid {

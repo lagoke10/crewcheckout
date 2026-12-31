@@ -5,7 +5,11 @@ import {
   TransactionBuilder,
   xdr,
 } from '@stellar/stellar-sdk/base'
-import { canUsePayments, unavailable } from '../../../service/deployment.mjs'
+import {
+  canUseMainnet,
+  canUsePayments,
+  unavailable,
+} from '../../../service/deployment.mjs'
 import { getNetwork, runWithNetwork } from '../../../service/network.mjs'
 import { paymentOutcome } from '../../../service/payment-outcome.mjs'
 import { recommendedFee, horizon } from '../../../service/stellar.mjs'
@@ -32,6 +36,31 @@ function allowRate(address: string) {
   if (++rateGlobal > 120 || perAddr > 30) return false
   rateByAddress.set(address, perAddr)
   return true
+}
+
+const formatStroops = (n: bigint) =>
+  n / 10000000n + '.' + String(n % 10000000n).padStart(7, '0')
+const definitiveRejectionCodes = new Set([
+  'tx_bad_auth',
+  'tx_bad_auth_extra',
+  'tx_insufficient_balance',
+  'tx_insufficient_fee',
+  'tx_malformed',
+  'tx_missing_operation',
+  'tx_no_source_account',
+])
+function allowedOrigin(req: Request) {
+  const reqOrigin = new URL(req.url).origin
+  const origin = req.headers.get('origin')
+  const site = req.headers.get('sec-fetch-site')
+  if (!origin || (site && site !== 'same-origin' && site !== 'none'))
+    return false
+  if (origin === reqOrigin) return true
+  const extra = (process.env.CREW_ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+  return extra.includes(origin)
 }
 
 async function readJsonBody(req: Request, maxBytes = 4096) {
@@ -119,33 +148,40 @@ async function withdrawalStatus(
     return 'pending'
   if (account.sequence === String(BigInt(sequence) - 1n)) return 'expired'
   // Another wallet operation may already have consumed this sequence.
-  const records = (
-    await horizon(
+  let cursor = ''
+  for (let page = 0; page < 5; page++) {
+    const query =
       '/accounts/' +
-        address +
-        '/transactions?include_failed=true&order=desc&limit=200',
-    )
-  )._embedded?.records
-  for (const row of records ?? []) {
-    if (
-      row.source_account_sequence !== sequence ||
-      row.source_account !== address ||
-      !Number.isSafeInteger(row.ledger) ||
-      row.ledger <= 0
-    )
-      continue
-    const other = TransactionBuilder.fromXDR(
-      row.envelope_xdr,
-      getNetwork().passphrase,
-    )
-    const inner = other instanceof Transaction ? other : other.innerTransaction
-    if (
-      Buffer.from(other.hash()).toString('hex') === row.hash &&
-      inner.source === address &&
-      inner.sequence === sequence &&
-      Buffer.from(inner.hash()).toString('hex') !== hash
-    )
-      return 'expired'
+      address +
+      '/transactions?include_failed=true&order=desc&limit=200' +
+      (cursor ? '&cursor=' + encodeURIComponent(cursor) : '')
+    const records = (await horizon(query))._embedded?.records ?? []
+    for (const row of records) {
+      if (
+        row.source_account_sequence !== sequence ||
+        row.source_account !== address ||
+        !Number.isSafeInteger(row.ledger) ||
+        row.ledger <= 0
+      )
+        continue
+      const other = TransactionBuilder.fromXDR(
+        row.envelope_xdr,
+        getNetwork().passphrase,
+      )
+      const inner =
+        other instanceof Transaction ? other : other.innerTransaction
+      if (
+        Buffer.from(other.hash()).toString('hex') === row.hash &&
+        inner.source === address &&
+        inner.sequence === sequence &&
+        Buffer.from(inner.hash()).toString('hex') !== hash
+      )
+        return 'expired'
+    }
+    if (records.length < 200) break
+    const next = records[records.length - 1]?.paging_token
+    if (typeof next !== 'string' || !next) break
+    cursor = next
   }
   return 'pending'
 }
@@ -153,15 +189,7 @@ async function withdrawalStatus(
 export async function POST(req: Request) {
   if (!canUsePayments()) return unavailable()
   return runWithNetwork(req, async () => {
-    const host = req.headers.get('host')
-    const origin = req.headers.get('origin')
-    const site = req.headers.get('sec-fetch-site')
-    if (
-      !host ||
-      !origin ||
-      !['http://' + host, 'https://' + host].includes(origin) ||
-      (site && site !== 'same-origin' && site !== 'none')
-    )
+    if (!allowedOrigin(req))
       return reply({ error: 'Open CrewCheckout directly.' }, 403)
     if (
       req.headers.get('content-type')?.split(';')[0].trim() !==
@@ -298,7 +326,7 @@ export async function POST(req: Request) {
           xlm: native?.balance || '0',
           balances,
           recent,
-          reserveXlm: (Number(reserveStroops) / 1e7).toFixed(7),
+          reserveXlm: formatStroops(reserveStroops),
           fee,
         })
       } catch {
@@ -361,10 +389,41 @@ export async function POST(req: Request) {
             400,
           )
         const hash = Buffer.from(tx.hash()).toString('hex')
-        // Even a lost response is recoverable through the same receipt lookup.
-        await horizon('/transactions', {
-          body: new URLSearchParams({ tx: signed }),
-        }).catch(() => null)
+        if (
+          net.isMainnet
+            ? !canUseMainnet()
+            : new URL(net.horizonUrl).hostname === 'horizon.stellar.org'
+        )
+          return reply({ error: 'Mainnet submission is disabled.' }, 403)
+        // Only surface definitive non-ledger rejections; keep ambiguous responses pending.
+        try {
+          const submitted = await fetch(net.horizonUrl + '/transactions', {
+            method: 'POST',
+            body: new URLSearchParams({ tx: signed }),
+            cache: 'no-store',
+            redirect: 'manual',
+            signal: AbortSignal.timeout(18000),
+          })
+          if (submitted.status === 400) {
+            const payload = await submitted.json().catch(() => null)
+            const code = payload?.extras?.result_codes?.transaction
+            if (typeof code === 'string' && definitiveRejectionCodes.has(code))
+              return reply(
+                {
+                  hash,
+                  status: 'rejected',
+                  code,
+                  error:
+                    'Stellar rejected this withdrawal (' +
+                    code +
+                    '). Check your wallet balance, fee and signature before retrying.',
+                },
+                400,
+              )
+          }
+        } catch {
+          // Lost response stays recoverable through the same receipt lookup.
+        }
         return reply({ hash, status: 'pending' }, 202)
       } catch {
         return reply({ error: 'Invalid signed transaction.' }, 400)

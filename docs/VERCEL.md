@@ -15,7 +15,7 @@ The Next.js app runs on Node 24 with PostgreSQL. The existing Cloudflare Worker 
 | DATABASE_URL | Neon pooled URL including its TLS settings. Keep it private. |
 | CREW_ORDER_KEY | 64 lowercase hexadecimal characters. Back this up before first use and keep it stable across deployments. The database checks its fingerprint. |
 | CREW_ENVIRONMENT | Required on Vercel: `sandbox` (Testnet only), `mainnet` (Mainnet only), or `dual` (both `/sandbox` and `/mainnet`). |
-| CREW_MAINNET_LIVE | Set to `1` to unlock `/mainnet` (keep `0` until ready for live Mainnet traffic). |
+| CREW_MAINNET_LIVE | Set to `1` with `CREW_ENVIRONMENT=mainnet` or `dual` to unlock classic Mainnet merchant checkout (keep `0` by default). Tickets, personal splits, SDK, refunds, and Combine assets remain Testnet-only. |
 | CREW_PILOT_PASSWORD | Only for private preview or local PostgreSQL testing. Ignored in production. Use 20–128 printable ASCII characters without spaces and username **crew**. |
 | CRON_SECRET | A third random secret for Vercel's daily request to /api/cron. |
 | CREW_VISIT_SWEEP | Set to 1 for recovery during visits. Defaults to 1 on Vercel. |

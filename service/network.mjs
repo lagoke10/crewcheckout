@@ -1,6 +1,7 @@
 // Single source of truth for Stellar network configuration (Testnet Sandbox vs Mainnet).
 // Keep public-network metadata for offline validation only.
 import { AsyncLocalStorage } from 'node:async_hooks'
+import { canUseMainnet } from './deployment.mjs'
 
 const TESTNET_PASSPHRASE = 'Test SDF Network ; September 2015'
 const MAINNET_PASSPHRASE = 'Public Global Stellar Network ; September 2015'
@@ -29,20 +30,26 @@ function validHorizon(value) {
 export function resolveRequestNetwork(req, env = process.env) {
   if (env.CREW_ENVIRONMENT === 'sandbox') return 'testnet'
   if (env.CREW_ENVIRONMENT === 'mainnet') return 'mainnet'
+  if (env.CREW_ENVIRONMENT === 'dual') {
+    const wantsMainnet =
+      req?.headers?.get?.('x-crew-network') === 'mainnet' ||
+      (req?.url && new URL(req.url).searchParams.get('network') === 'mainnet')
+    return wantsMainnet && canUseMainnet(env) ? 'mainnet' : 'testnet'
+  }
   return 'testnet'
 }
 
 export function runWithNetwork(req, fn) {
-  if (
+  const wantsMainnet =
     req?.headers?.get?.('x-crew-network') === 'mainnet' ||
     (req?.url && new URL(req.url).searchParams.get('network') === 'mainnet')
-  )
+  if (wantsMainnet && !canUseMainnet())
     return Response.json(
       { error: 'Mainnet payments are disabled.' },
       { status: 403 },
     )
   const mode = resolveRequestNetwork(req)
-  if (mode !== 'testnet')
+  if (mode === 'mainnet' && !canUseMainnet())
     return Response.json(
       { error: 'Mainnet payments are disabled.' },
       { status: 403 },
@@ -68,7 +75,7 @@ export function getNetwork(
     return Object.freeze({
       id: 'mainnet',
       isMainnet: true,
-      live: false,
+      live: canUseMainnet(env),
       label: 'Stellar Mainnet',
       shortLabel: 'Mainnet',
       assetLabel: 'USDC',

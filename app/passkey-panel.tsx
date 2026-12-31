@@ -57,6 +57,7 @@ type WalletData = {
 type PanelProps = {
   address: string
   unlock?: () => Promise<void>
+  create?: () => Promise<void>
   compact?: boolean
 }
 export function PasskeyWalletPanel(props: PanelProps) {
@@ -70,6 +71,7 @@ function WalletPanel({
   address,
   activeAddr,
   unlock,
+  create,
   compact = false,
 }: PanelProps & { activeAddr: string }) {
   const [data, setData] = useState<WalletData | null>(null)
@@ -315,7 +317,7 @@ function WalletPanel({
       // Reserve before attempting I/O, including when the browser closes mid-request.
       reserveWithdrawal(storageKey, record)
       setPending(record)
-      await fetch('/api/withdraw', {
+      const submitRes = await fetch('/api/withdraw', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...networkHeaders() },
         body: JSON.stringify({
@@ -325,6 +327,11 @@ function WalletPanel({
         }),
         signal: AbortSignal.timeout(25000),
       }).catch(() => null)
+      if (submitRes?.status === 400) {
+        const body = await submitRes.json().catch(() => null)
+        if (body?.status === 'rejected' && typeof body.error === 'string')
+          setError(body.error)
+      }
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -353,9 +360,31 @@ function WalletPanel({
 
   if (!activeAddr) {
     return (
-      <div className="box">
-        <b>No Passkey wallet found</b>
-        <p>Create or unlock a Passkey wallet first.</p>
+      <div className="box" style={{ display: 'grid', gap: 12 }}>
+        <div>
+          <b>No Passkey wallet found</b>
+          <p>Create or unlock a Passkey wallet to view balances and withdraw.</p>
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+          {create && (
+            <button
+              type="button"
+              className="primary"
+              onClick={() => void create()}
+            >
+              Create Passkey wallet
+            </button>
+          )}
+          {unlock && (
+            <button
+              type="button"
+              className="sub"
+              onClick={() => void unlock()}
+            >
+              Unlock existing Passkey
+            </button>
+          )}
+        </div>
       </div>
     )
   }

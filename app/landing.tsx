@@ -145,7 +145,8 @@ export default function Landing({
     if (!sections.length) return
     if (
       typeof IntersectionObserver === 'undefined' ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      ['#steps', '#stellar', '#uses', '#questions'].includes(location.hash)
     ) {
       sections.forEach((el) => el.classList.add('inView'))
       return
@@ -238,10 +239,10 @@ export default function Landing({
           </nav>
           <a
             className="solid"
-            href={offline ? '#create' : '#uses'}
+            href={offline ? '#create' : '/start'}
             data-route="start"
           >
-            Get started <ArrowUpRight />
+            Get started
           </a>
           <button
             className="navToggle"
@@ -276,9 +277,9 @@ export default function Landing({
               <a
                 className="solid"
                 data-route="sell"
-                href={offline ? '#create' : '#uses'}
+                href={offline ? '#create' : '/start'}
               >
-                Get started <ArrowUpRight />
+                Get started
               </a>
               <button
                 className="outline"
@@ -520,8 +521,8 @@ export default function Landing({
             <h2>
               Ready to <i>pay together?</i>
             </h2>
-            <a href={offline ? '#create' : '#uses'} className="solid">
-              Get started <ArrowUpRight />
+            <a href={offline ? '#create' : '/start'} className="solid">
+              Get started
             </a>
           </div>
         </section>
@@ -530,7 +531,7 @@ export default function Landing({
         <a href="#home">
           <Logo />
         </a>
-        <a href="#buyer" data-route="buyer">
+        <a href="#demo/2" data-route="demo-footer">
           Try demo
         </a>
         {!offline && (

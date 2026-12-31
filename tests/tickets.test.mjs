@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { harness, proofs, key } from './fixtures/gateway.mjs'
 import { database } from '../postgres/database.mjs'
 import test from 'node:test'
@@ -261,3 +264,269 @@ test('Ticket recovery reflects pending and completed refunds and blocks entry', 
   exercise(t, null, true))
 test('D1 ticket recovery reflects pending and completed refunds', (t) =>
   exercise(t, localD1(t), true))
+
+test('Tickets · myEvents returns live inventory stats and publicEvents hides unlisted events', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'crew-ticket-stats-'))
+  const merchant = Keypair.random().publicKey()
+  const buyer = Keypair.random().publicKey()
+  const now = Math.floor(Date.now() / 1000)
+  const store = createStore(
+    { merchantCheck: async () => ({ ok: true }) },
+    join(dir, 'stats.sqlite'),
+    () => now,
+  )
+  t.after(() => {
+    store.close()
+    rmSync(dir, { recursive: true, force: true })
+  })
+  const baseEvent = {
+    action: 'publishEvent',
+    merchant,
+    seller: 'Courtyard',
+    venue: 'Lagos Hall',
+    eventDate: '2027-06-10',
+    eventTime: '19:00',
+    timeZone: 'Africa/Lagos',
+    support: 'hi@example.com',
+    tiers: [{ name: 'VIP', price: '10', capacity: 2 }],
+  }
+  const pub = await store.tickets({
+    ...baseEvent,
+    title: 'Public Night',
+    description: 'Doors open at 6pm.',
+    listed: true,
+    requestId: key(),
+  })
+  const priv = await store.tickets({
+    ...baseEvent,
+    title: 'Secret Dinner',
+    listed: false,
+    requestId: key(),
+  })
+  await store.tickets({
+    action: 'reserveTicket',
+    id: pub.id,
+    buyer,
+    tier: 0,
+    requestId: key(),
+  })
+  const mine = await store.tickets({ action: 'myEvents', merchant, offset: 0 })
+  const pubMine = mine.events.find((e) => e.id === pub.id)
+  assert.equal(pubMine.stats.totalCapacity, 2)
+  assert.equal(pubMine.stats.totalHeld, 1)
+  assert.equal(pubMine.stats.totalAvailable, 1)
+  assert.equal(pubMine.stats.totalSold, 0)
+  assert.equal(pubMine.description, 'Doors open at 6pm.')
+  const listing = await store.tickets({
+    action: 'publicEvents',
+    query: 'Public',
+  })
+  assert.equal(listing.events.length, 1)
+  assert.equal(listing.events[0].id, pub.id)
+  assert.equal(listing.events[0].merchant, undefined)
+  assert.equal(listing.events[0].stats.totalHeld, 1)
+  assert.equal(listing.events[0].stats.totalAvailable, 1)
+  const all = await store.tickets({ action: 'publicEvents' })
+  assert.equal(
+    all.events.some((e) => e.id === priv.id),
+    false,
+  )
+})
+
+test('Event image upload rejects >1MB, SVG, and spoofed magic bytes; accepts valid PNG', async (t) => {
+  const { POST, GET } = await import('../app/api/event-image/route.ts')
+  const { GET: getImage } = await import(
+    '../app/api/event-image/[name]/route.ts'
+  )
+  const status = await (await GET()).json()
+  assert.equal(status.maxBytes, 1024 * 1024)
+  const makeReq = (file) => {
+    const form = new FormData()
+    form.append('file', file)
+    return new Request('http://localhost/api/event-image', {
+      method: 'POST',
+      headers: { origin: 'http://localhost' },
+      body: form,
+    })
+  }
+  const svg = new File(['<svg></svg>'], 'x.svg', { type: 'image/svg+xml' })
+  assert.equal((await POST(makeReq(svg))).status, 400)
+  const spoof = new File(['not a png'], 'x.png', { type: 'image/png' })
+  assert.equal((await POST(makeReq(spoof))).status, 400)
+  const huge = new File([new Uint8Array(1024 * 1024 + 10)], 'big.png', {
+    type: 'image/png',
+  })
+  assert.equal((await POST(makeReq(huge))).status, 413)
+  const pngBytes = new Uint8Array([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0,
+  ])
+  const valid = new File([pngBytes], 'cover.png', { type: 'image/png' })
+  const uploaded = await POST(makeReq(valid))
+  assert.equal(uploaded.status, 201)
+  const { url: imgUrl } = await uploaded.json()
+  assert.match(imgUrl, /^\/api\/event-image\/[a-f0-9-]{36}\.png$/)
+  const name = imgUrl.split('/').pop()
+  const fetched = await getImage(new Request('http://localhost' + imgUrl), {
+    params: Promise.resolve({ name }),
+  })
+  assert.equal(fetched.status, 200)
+  assert.equal(fetched.headers.get('content-type'), 'image/png')
+  t.after(() =>
+    rmSync(join(process.cwd(), 'local', 'uploads', name), { force: true }),
+  )
+})
+
+test('Tickets · multi-ticket bundle reserves N slots, issues N distinct codes, and checks each in once', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'crew-ticket-bundle-'))
+  const merchant = Keypair.random().publicKey()
+  const buyer = Keypair.random()
+  let now = Math.floor(Date.now() / 1000)
+  const settled = new Map()
+  const provider = {
+    merchantCheck: async () => ({ ok: true }),
+    preflight: async () => ({ fee: '300' }),
+    submit: async (tx) => {
+      const hash = Buffer.from(tx.hash()).toString('hex')
+      settled.set(hash, tx)
+      return { hash, ledger: 50 }
+    },
+    build: async () => ({}),
+    reconcile: async () => ({}),
+  }
+  const store = createStore(provider, join(dir, 'bundle.sqlite'), () => now)
+  t.after(() => {
+    store.close()
+    rmSync(dir, { recursive: true, force: true })
+  })
+  const ev = await store.tickets({
+    action: 'publishEvent',
+    merchant,
+    seller: 'Courtyard',
+    title: 'Group Concert',
+    venue: 'Lagos Hall',
+    eventDate: '2027-07-01',
+    eventTime: '20:00',
+    timeZone: 'Africa/Lagos',
+    support: 'hi@example.com',
+    tiers: [{ name: 'Regular', price: '10', capacity: 5 }],
+    requestId: key(),
+  })
+  const hold = await store.tickets({
+    action: 'reserveTicket',
+    id: ev.id,
+    buyer: buyer.publicKey(),
+    tier: 0,
+    quantity: 3,
+    requestId: key(),
+  })
+  const beforePay = await store.handle({
+    action: 'get',
+    id: hold.id,
+    token: hold.leader,
+  })
+  assert.equal(beforePay.total, '30')
+  assert.equal(beforePay.quantity, '3')
+  assert.equal(beforePay.ticketCount, 3)
+
+  const statsHeld = (await store.tickets({ action: 'event', id: ev.id })).stats
+  assert.equal(statsHeld.totalHeld, 3)
+  assert.equal(statsHeld.totalAvailable, 2)
+
+  // Another buyer requesting 3 when only 2 are left must fail cleanly.
+  await assert.rejects(
+    store.tickets({
+      action: 'reserveTicket',
+      id: ev.id,
+      buyer: Keypair.random().publicKey(),
+      tier: 0,
+      quantity: 3,
+      requestId: key(),
+    }),
+    /Only 2 ticket/,
+  )
+
+  // Verify merchant recovery never exposes unused admission codes.
+  const { admin } = await store.handle({
+    action: 'recover',
+    merchant,
+    reference: beforePay.reference,
+  })
+  // Simulate direct solo settlement via internal test harness isn't needed — mark
+  // the order settled cleanly through a sqlite update mirroring ledger confirmation.
+  const { DatabaseSync } = await import('node:sqlite')
+  const raw = new DatabaseSync(join(dir, 'bundle.sqlite'))
+  const row = raw.prepare('SELECT body FROM crew WHERE id=?').get(hold.id)
+  const parsed = JSON.parse(row.body)
+  parsed.status = 'settled'
+  parsed.ledger = 100
+  parsed.hash = 'a'.repeat(64)
+  raw.prepare('UPDATE crew SET body=?, hash=? WHERE id=?').run(
+    JSON.stringify(parsed),
+    parsed.hash,
+    hold.id,
+  )
+  raw.close()
+
+  const buyerView = await store.handle({
+    action: 'get',
+    id: hold.id,
+    token: hold.leader,
+  })
+  assert.equal(buyerView.admissions.length, 3)
+  const codes = buyerView.admissions.map((a) => a.code)
+  assert.equal(new Set(codes).size, 3)
+
+  const merchantView = await store.handle({
+    action: 'get',
+    id: hold.id,
+    token: admin,
+  })
+  assert.equal(merchantView.admissions, undefined)
+
+  // Check in code 1 -> partial (delivered still false), then duplicate fails.
+  const after1 = await store.handle({
+    action: 'deliver',
+    id: hold.id,
+    token: admin,
+    reference: beforePay.reference,
+    attempt: 1,
+    admission: codes[0],
+  })
+  assert.equal(after1.delivered, false)
+  assert.equal(after1.checkedInCount, 1)
+  await assert.rejects(
+    store.handle({
+      action: 'deliver',
+      id: hold.id,
+      token: admin,
+      reference: beforePay.reference,
+      attempt: 1,
+      admission: codes[0],
+    }),
+    /already been used/,
+  )
+  // Check in codes 2 and 3 -> delivered becomes true & stats reflect all 3!
+  await store.handle({
+    action: 'deliver',
+    id: hold.id,
+    token: admin,
+    reference: beforePay.reference,
+    attempt: 1,
+    admission: codes[1],
+  })
+  const after3 = await store.handle({
+    action: 'deliver',
+    id: hold.id,
+    token: admin,
+    reference: beforePay.reference,
+    attempt: 1,
+    admission: codes[2],
+  })
+  assert.equal(after3.delivered, true)
+  assert.equal(after3.checkedInCount, 3)
+  const finalStats = (await store.tickets({ action: 'event', id: ev.id })).stats
+  assert.equal(finalStats.totalSold, 3)
+  assert.equal(finalStats.totalAvailable, 2)
+  assert.equal(finalStats.totalCheckedIn, 3)
+  assert.equal(finalStats.grossUsdc, '30')
+})

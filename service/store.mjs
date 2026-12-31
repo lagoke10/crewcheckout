@@ -321,6 +321,30 @@ export function createStore(
       new Set(tiers.map((t) => t.name.toLowerCase())).size === tiers.length,
       'Give each ticket type a different name.',
     )
+    const description =
+      typeof p.description === 'string' && p.description.trim()
+        ? label(p.description, 600, 'event description')
+        : undefined
+    const listed = p.listed !== false
+    let imageUrl
+    if (typeof p.imageUrl === 'string' && p.imageUrl.trim()) {
+      const candidate = p.imageUrl.trim()
+      const localUpload =
+        /^\/api\/event-image\/[a-f0-9-]{36}\.(png|jpg|webp)$/.test(candidate)
+      let blobUpload = false
+      try {
+        const u = new URL(candidate)
+        blobUpload =
+          u.protocol === 'https:' &&
+          u.hostname.endsWith('.public.blob.vercel-storage.com') &&
+          /\.(png|jpg|webp)$/i.test(u.pathname)
+      } catch {}
+      check(
+        localUpload || blobUpload,
+        'Upload a PNG, JPEG, or WebP cover image under 1 MB.',
+      )
+      imageUrl = candidate
+    }
     const event = {
       seller: label(p.seller, 60, 'organizer'),
       title: label(p.title, 60, 'event title'),
@@ -330,6 +354,9 @@ export function createStore(
       ...schedule,
       support,
       tiers,
+      ...(description ? { description } : {}),
+      ...(listed ? {} : { listed: false }),
+      ...(imageUrl ? { imageUrl } : {}),
     }
     const owner = 'events/' + merchant,
       ref = digest(p.requestId),
@@ -370,6 +397,11 @@ export function createStore(
     check(e?.status === 'catalog', 'Event not found.', 404)
     return e
   }
+  const admitCode = (admin, attempt, index = 0) =>
+    invite(
+      leaderKey(admin, attempt),
+      index === 0 ? 'admit' : 'admit-' + index,
+    ).slice(0, 12)
   function inventory(e) {
     const prefix = 'tk-' + digest(e.id).slice(0, 24) + '-'
     const sales = db
@@ -397,9 +429,18 @@ export function createStore(
         (!o.hash && ['expired', 'cancelled'].includes(o.status)) ||
         (o.status === 'failed' && o.ledger) ||
         (o.status === 'unpaid' && o.checkedLedger)
-      seat.previous = elapsed ? o : null
-      seat.generation = generation
-      seat.order = released ? null : o
+      const slots =
+        Array.isArray(o.ticketSlots) && o.ticketSlots.length
+          ? o.ticketSlots
+          : [{ slot, generation }]
+      for (const entry of slots) {
+        const target = seats[tier]?.[entry.slot]
+        if (!target || entry.generation < target.generation) continue
+        target.previous = elapsed && entry.slot === slot ? o : null
+        target.generation = entry.generation
+        target.order = released ? null : o
+        target.primary = entry.slot === slot
+      }
     }
     return { prefix, seats }
   }
@@ -448,41 +489,185 @@ export function createStore(
     if (o.status === 'settled') return 'Paid · Show entry code'
     return 'Continue checkout'
   }
+  const formatUsdc = (n) =>
+    n / 10000000n +
+    (n % 10000000n
+      ? '.' + String(n % 10000000n).padStart(7, '0').replace(/0+$/, '')
+      : '')
+  function eventStats(e) {
+    const { seats } = inventory(e)
+    let totalCapacity = 0,
+      totalAvailable = 0,
+      totalHeld = 0,
+      totalSold = 0,
+      totalCheckedIn = 0,
+      totalRefunded = 0,
+      grossUnits = 0n
+    const tiers = e.tiers.map((t, i) => {
+      let available = 0,
+        held = 0,
+        sold = 0,
+        checkedIn = 0,
+        refunded = 0,
+        tierGross = 0n
+      const priceUnits = amount(t.price)
+      for (const s of seats[i]) {
+        const o = s.order
+        if (!o) available++
+        else if (o.status === 'settled') {
+          sold++
+          tierGross += priceUnits
+          if (s.primary !== false) {
+            checkedIn += Array.isArray(o.checkedInCodes)
+              ? o.checkedInCodes.length
+              : o.delivered
+                ? 1
+                : 0
+          }
+          if (o.refunded && refundUnits(o.refunded) > 0n) refunded++
+        } else held++
+      }
+      totalCapacity += t.capacity
+      totalAvailable += available
+      totalHeld += held
+      totalSold += sold
+      totalCheckedIn += checkedIn
+      totalRefunded += refunded
+      grossUnits += tierGross
+      return {
+        ...t,
+        available,
+        held,
+        sold,
+        checkedIn,
+        refunded,
+        grossUsdc: formatUsdc(tierGross),
+      }
+    })
+    return {
+      tiers,
+      totals: {
+        totalCapacity,
+        totalAvailable,
+        totalHeld,
+        totalSold,
+        totalCheckedIn,
+        totalRefunded,
+        grossUsdc: formatUsdc(grossUnits),
+      },
+    }
+  }
   async function tickets(p) {
     check(!getNetwork().isMainnet, 'Tickets are Testnet-only.', 403)
     if (p.action === 'publishEvent') return publishEvent(p)
-    if (p.action === 'myEvents')
-      return {
-        events: historyPage('events/' + wallet(p.merchant), p.offset, 31).map(
-          (r) => JSON.parse(r.body),
-        ),
+    if (p.action === 'myEvents') {
+      const events = historyPage('events/' + wallet(p.merchant), p.offset, 31).map(
+        (r) => {
+          const e = JSON.parse(r.body)
+          const { tiers, totals } = eventStats(e)
+          return {
+            ...e,
+            closed: !salesOpen(e),
+            serverTime: now(),
+            tiers,
+            stats: totals,
+          }
+        },
+      )
+      return { events }
+    }
+    if (p.action === 'publicEvents') {
+      const query =
+        typeof p.query === 'string' ? p.query.trim().toLowerCase() : ''
+      const rows = db
+        .prepare(
+          "SELECT id,body FROM crew WHERE json_extract(body,'$.status')='catalog'",
+        )
+        .all()
+      const current = now()
+      const list = []
+      for (const r of rows) {
+        const e = JSON.parse(r.body)
+        if (e.listed === false) continue
+        if (e.startsAt && e.startsAt < current - 86400) continue
+        if (
+          query &&
+          ![e.title, e.venue, e.seller].some((v) =>
+            String(v || '')
+              .toLowerCase()
+              .includes(query),
+          )
+        )
+          continue
+        const { tiers, totals } = eventStats(e)
+        list.push({
+          id: e.id,
+          title: e.title,
+          seller: e.seller,
+          venue: e.venue,
+          eventDate: e.eventDate,
+          eventTime: e.eventTime,
+          timeZone: e.timeZone,
+          salesCloseAt: e.salesCloseAt,
+          startsAt: e.startsAt,
+          support: e.support,
+          ...(e.description ? { description: e.description } : {}),
+          ...(e.imageUrl ? { imageUrl: e.imageUrl } : {}),
+          closed: !salesOpen(e),
+          serverTime: current,
+          tiers: tiers.map(({ name, price, capacity, available, held, sold }) => ({
+            name,
+            price,
+            capacity,
+            available,
+            held,
+            sold,
+          })),
+          stats: {
+            totalCapacity: totals.totalCapacity,
+            totalAvailable: totals.totalAvailable,
+            totalHeld: totals.totalHeld,
+            totalSold: totals.totalSold,
+          },
+        })
       }
+      list.sort((a, b) => {
+        if (a.closed !== b.closed) return a.closed ? 1 : -1
+        return (a.startsAt || 0) - (b.startsAt || 0)
+      })
+      const offset =
+        Number.isSafeInteger(p.offset) && p.offset >= 0 ? p.offset : 0
+      const page = list.slice(offset, offset + 25)
+      return { events: page.slice(0, 24), hasMore: page.length > 24 }
+    }
     const e = catalog(p.id)
     if (p.action === 'event') {
-      const { seats } = inventory(e)
+      const { tiers, totals } = eventStats(e)
       return {
         ...e,
         closed: !salesOpen(e),
         serverTime: now(),
-        tiers: e.tiers.map((t, i) => ({
-          ...t,
-          available: seats[i].filter((s) => !s.order).length,
-        })),
+        tiers,
+        stats: totals,
       }
     }
     const buyer = wallet(p.buyer)
     const result = (id) => ({ id, leader: leaderKey(credentials(id).admin, 1) })
     if (p.action === 'myTickets') {
-      const links = inventory(e)
-        .seats.flat()
-        .map((s) => s.order)
-        .filter((o) => o?.ticketBuyer === buyer)
-        .map((o) => ({
+      const seen = new Set()
+      const links = []
+      for (const s of inventory(e).seats.flat()) {
+        const o = s.order
+        if (!o || o.ticketBuyer !== buyer || seen.has(o.id)) continue
+        seen.add(o.id)
+        links.push({
           ...result(o.id),
           title: o.title,
           reference: o.reference,
+          quantity: o.quantity || '1',
           status: ticketStatus(o),
-        }))
+        })
+      }
       return { links }
     }
     check(
@@ -493,12 +678,18 @@ export function createStore(
       Number.isInteger(p.tier) && e.tiers[p.tier] && validKey(p.requestId),
       'Select a ticket type.',
     )
+    const qty = p.quantity === undefined ? 1 : p.quantity
+    check(
+      Number.isInteger(qty) && qty >= 1 && qty <= 10,
+      'Choose between 1 and 10 tickets.',
+    )
     const t = e.tiers[p.tier]
+    const totalPrice = formatUsdc(amount(t.price) * BigInt(qty))
     const requestId = digest(JSON.stringify([e.id, buyer, p.requestId])).slice(
       0,
       32,
     )
-    await provider.merchantCheck(e.merchant, t.price)
+    await provider.merchantCheck(e.merchant, totalPrice)
     // Keep SQLite selection and creation under the same writer lock. Edge
     // snapshots enforce both uniqueness constraints at the durable insert.
     return atomic(() => {
@@ -521,43 +712,68 @@ export function createStore(
           }
         }
       checkSales(e)
-      const slot = seats[p.tier].findIndex((s) => !s.order)
+      const chosenSlots = []
+      for (let i = 0; i < seats[p.tier].length && chosenSlots.length < qty; i++) {
+        if (!seats[p.tier][i].order)
+          chosenSlots.push({
+            slot: i,
+            generation: seats[p.tier][i].generation + 1,
+          })
+      }
       check(
-        slot >= 0,
-        'No tickets left in this category. Refresh availability.',
+        chosenSlots.length === qty,
+        qty === 1
+          ? 'No tickets left in this category. Refresh availability.'
+          : `Only ${chosenSlots.length} ticket(s) left in this category.`,
         409,
       )
       // Persist an expired hold before reusing the seat. On D1 and PostgreSQL
       // the earlier row must win its version check before the new insert.
       // Also release the buyer claim if they switched to another tier.
+      const picked = new Set(chosenSlots.map((c) => c.slot))
       for (const seat of seats.flat())
         if (
           seat.previous &&
-          (seat === seats[p.tier][slot] || seat.previous.ticketBuyer === buyer)
+          (seats[p.tier].includes(seat) && picked.has(seats[p.tier].indexOf(seat)) ||
+            seat.previous.ticketBuyer === buyer)
         )
           expire(unpack(read.get(seat.previous.id)))
-      const reference =
-        prefix + [p.tier, slot, seats[p.tier][slot].generation + 1].join('-')
+      const first = chosenSlots[0]
+      const reference = prefix + [p.tier, first.slot, first.generation].join('-')
       const auth = issue(
         {
           merchant: e.merchant,
           seller: e.seller,
-          title: e.title + ' · ' + t.name,
+          title:
+            e.title +
+            ' · ' +
+            t.name +
+            (qty > 1 ? ' × ' + qty : ''),
           minutes: 15,
-          total: t.price,
+          total: totalPrice,
           reference,
           requestId,
           eventDate: e.eventDate,
-          quantity: '1',
+          quantity: String(qty),
           support: e.support,
-          delivery: 'Show your entry code at ' + e.venue,
+          delivery:
+            qty > 1
+              ? `Show each guest’s entry code at ${e.venue}`
+              : 'Show your entry code at ' + e.venue,
           policy: 'Contact the organizer about cancellation or refunds.',
         },
         {
           eventId: e.id,
           ticketTier: p.tier,
-          ticketSlot: slot,
-          ticketGeneration: seats[p.tier][slot].generation + 1,
+          ticketSlot: first.slot,
+          ticketGeneration: first.generation,
+          ...(qty > 1
+            ? {
+                ticketCount: qty,
+                ticketSlots: chosenSlots,
+                checkedInCodes: [],
+              }
+            : {}),
           eventTime: e.eventTime,
           timeZone: e.timeZone,
           startsAt: e.startsAt,
@@ -666,7 +882,8 @@ export function createStore(
       attempt: o.attempt,
       expires: o.expires,
       confirmed,
-      canFulfill: confirmed && !o.delivered && !refundActive(o) && !o.refunded,
+      canFulfill:
+        confirmed && !o.delivered && !refundActive(o) && !fullyRefunded(o),
       refunded: o.refunded ?? '0',
       refundPending: refundActive(o) === true,
       ...(confirmed ? { hash: o.hash, ledger: o.ledger } : {}),
@@ -1145,6 +1362,13 @@ export function createStore(
     }
     delete result.ticketBuyer
     delete result.ticketRequest
+    if (o.eventId) {
+      const count = o.ticketCount || 1
+      const usedCodes = Array.isArray(o.checkedInCodes) ? o.checkedInCodes : []
+      result.ticketCount = count
+      result.checkedInCount = count > 1 ? usedCodes.length : o.delivered ? 1 : 0
+      delete result.checkedInCodes
+    }
     if (
       o.eventId &&
       o.status === 'settled' &&
@@ -1153,11 +1377,20 @@ export function createStore(
       !fullyRefunded(o) &&
       !o.delivered &&
       !refundActive(o)
-    )
-      result.admission = invite(
-        leaderKey(credentials(o.id).admin, o.attempt),
-        'admit',
-      ).slice(0, 12)
+    ) {
+      const admin = credentials(o.id).admin
+      const count = o.ticketCount || 1
+      result.admission = admitCode(admin, o.attempt, 0)
+      if (count > 1) {
+        const usedCodes = new Set(
+          Array.isArray(o.checkedInCodes) ? o.checkedInCodes : [],
+        )
+        result.admissions = Array.from({ length: count }, (_, idx) => {
+          const code = admitCode(admin, o.attempt, idx)
+          return { code, used: usedCodes.has(code) }
+        })
+      }
+    }
     delete result.hasActivity
     delete result.retentionDone
     delete result.cancelledAt
@@ -1801,10 +2034,37 @@ export function createStore(
         409,
       )
       if (o.eventId) {
+        const count = o.ticketCount || 1
+        if (count > 1) {
+          check(!o.delivered, 'All tickets on this order have been used.', 409)
+          const valid = Array.from({ length: count }, (_, idx) =>
+            admitCode(token, o.attempt, idx),
+          )
+          check(
+            valid.includes(payload.admission),
+            'Check the private admission code.',
+            403,
+          )
+          const usedCodes = Array.isArray(o.checkedInCodes)
+            ? [...o.checkedInCodes]
+            : []
+          check(
+            !usedCodes.includes(payload.admission),
+            'This ticket has already been used.',
+            409,
+          )
+          usedCodes.push(payload.admission)
+          o.checkedInCodes = usedCodes
+          if (usedCodes.length >= count) {
+            o.delivered = true
+            o.deliveredAt = now()
+          }
+          save(row)
+          return view(row, token)
+        }
         check(!o.delivered, 'This ticket has already been used.', 409)
         check(
-          payload.admission ===
-            invite(leaderKey(token, o.attempt), 'admit').slice(0, 12),
+          payload.admission === admitCode(token, o.attempt, 0),
           'Check the private admission code.',
           403,
         )

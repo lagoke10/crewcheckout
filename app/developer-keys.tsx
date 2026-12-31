@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { authorized } from './identity'
 import { short } from './core'
 import { CopyButton } from './ui'
@@ -13,8 +13,17 @@ export function DeveloperKeys({
     [notice, report] = useState(''),
     [key, set] = useState(''),
     [confirm, ask] = useState('')
+  const active = useRef(0)
+  useEffect(() => {
+    active.current += 1
+    wait(false)
+    report('')
+    set('')
+    ask('')
+  }, [addr])
   async function apply() {
     if (!addr || busy) return
+    const generation = active.current
     wait(true)
     report('')
     set('')
@@ -24,6 +33,7 @@ export function DeveloperKeys({
         { merchant: addr },
         addr,
       )
+      if (generation !== active.current) return
       set(key || '')
       report(
         key
@@ -33,10 +43,13 @@ export function DeveloperKeys({
           : 'Access revoked. Existing checkout links still work.',
       )
     } catch (e) {
+      if (generation !== active.current) return
       report(e instanceof Error ? e.message : 'Wallet verification failed.')
     } finally {
-      wait(false)
-      ask('')
+      if (generation === active.current) {
+        wait(false)
+        ask('')
+      }
     }
   }
   return (

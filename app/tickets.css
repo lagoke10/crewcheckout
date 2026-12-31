@@ -1,6 +1,32 @@
 .orders.tickets {
-  max-width: 620px;
+  max-width: 760px;
   overflow-wrap: anywhere;
+}
+.tickets .ticketTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.tickets .ticketTabs button,
+.tickets .ticketTabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid #cad6cf;
+  background: #ffffff;
+  color: var(--pine);
+  font-weight: 650;
+  font-size: 14px;
+  cursor: pointer;
+}
+.tickets .ticketTabs [aria-selected='true'],
+.tickets .ticketTabs [aria-pressed='true'] {
+  background: var(--pine);
+  border-color: var(--pine);
+  color: #ffffff;
 }
 .tickets .ticketChoice {
   display: flex;
@@ -33,11 +59,196 @@
   border: 1px solid #d8e2da;
   border-radius: 16px;
 }
+.tickets .ticketCover {
+  width: 100%;
+  max-height: 260px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid #d8e2da;
+  display: block;
+}
+.tickets .ticketThumb {
+  width: 84px;
+  height: 84px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid #d8e2da;
+  flex-shrink: 0;
+}
+.tickets .eventCardHead {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.tickets .eventCardHead > div {
+  flex: 1;
+  min-width: 0;
+}
+.tickets .eventCardHead h2 {
+  margin: 4px 0 6px;
+}
+.tickets .eventCardHead p {
+  margin: 0;
+}
+.tickets .ticketBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #e7efdc;
+  color: #073e34;
+}
+.tickets .ticketBadge.closed {
+  background: #ecefe9;
+  color: #3e524b;
+}
+.tickets .ticketBadge.held {
+  background: #fff0c7;
+  color: #60430b;
+}
+.tickets .ticketBadge.soldout {
+  background: #fde8e5;
+  color: #8f2419;
+}
+.tickets .ticketStats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 10px;
+  background: #f5f7f2;
+  border-radius: 12px;
+  padding: 12px;
+}
+.tickets .ticketStats div {
+  display: grid;
+  gap: 2px;
+}
+.tickets .ticketStats strong {
+  font-size: 17px;
+  color: var(--pine);
+}
+.tickets .ticketStats small {
+  font-size: 12px;
+  color: var(--faint, #50635b);
+}
+.tickets .ticketMeter {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: #e2e8e0;
+  overflow: hidden;
+  display: flex;
+}
+.tickets .ticketMeter .sold {
+  background: var(--pine);
+  height: 100%;
+}
+.tickets .ticketMeter .held {
+  background: #d99316;
+  height: 100%;
+}
+.tickets .tierTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.tickets .tierTable th,
+.tickets .tierTable td {
+  padding: 7px 6px;
+  text-align: left;
+  border-bottom: 1px solid #e5ebe3;
+}
+.tickets .tierTable th {
+  font-weight: 700;
+  color: var(--faint, #50635b);
+}
+.tickets .tierSummary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f5f7f2;
+  font-size: 14px;
+}
 .tickets .ticketError {
   color: #96281c;
   padding: 12px;
   background: #fff2ef;
   border-radius: 12px;
+}
+.tickets .ticketProgress {
+  display: inline-block;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #e7efdc;
+  color: var(--pine);
+  font-size: 14px;
+}
+.tickets .eventGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.tickets .eventBrowseCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid #d8e2da;
+  border-radius: 16px;
+  background: #ffffff;
+  color: var(--pine);
+}
+.tickets .eventBrowseCard:hover {
+  border-color: var(--pine);
+}
+.tickets .eventBrowseCard img {
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.tickets .eventBrowseCard h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.tickets .eventBrowseCard p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--faint, #50635b);
+}
+.tickets .checkRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+.tickets .checkRow input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+}
+.tickets .uploadRow {
+  display: grid;
+  gap: 10px;
+}
+.tickets textarea {
+  width: 100%;
+  min-height: 84px;
+  padding: 10px 12px;
+  border: 1px solid #cad6cf;
+  border-radius: 10px;
+  font: inherit;
+  resize: vertical;
+}
+.tickets .ticketActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: center;
 }
 .tickets select,
 .tickets input {
@@ -52,10 +263,57 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
   }
+  .tickets .eventCardHead {
+    flex-direction: column;
+  }
 }
 .tickets .ticketSuccess {
   padding: 16px;
   border-radius: 12px;
   color: #12472b;
   background: #dcf8dc;
+}
+.tickets .qtyRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid #d8e2da;
+  background: #f5f7f2;
+}
+.tickets .qtyRow small {
+  display: block;
+  font-size: 12px;
+  color: var(--faint, #50635b);
+}
+.tickets .qtyControls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tickets .qtyControls button {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid #cad6cf;
+  background: #ffffff;
+  color: var(--pine);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tickets .qtyControls input {
+  width: 56px;
+  text-align: center;
+  padding: 7px 6px;
+  border-radius: 10px;
+  border: 1px solid #cad6cf;
+  font-weight: 700;
+}
+.tickets .qtyTotal {
+  font-size: 17px;
+  color: var(--pine);
 }

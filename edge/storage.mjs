@@ -109,6 +109,37 @@ export async function readOrders(db, intent) {
     ).first()
     return order ? [config, order] : [config]
   }
+  if (action === 'publicEvents') {
+    const net = netId()
+    const events = (
+      await sql(
+        db,
+        "SELECT id,version,payload FROM crew_order WHERE network=? AND merchant LIKE 'events/%' ORDER BY rowid DESC LIMIT 60",
+        net,
+      ).all()
+    ).results
+    const seen = new Set(events.map((r) => r.id))
+    const all = [...events]
+    for (const row of events) {
+      const e = JSON.parse(JSON.parse(row.payload).crew[0].body)
+      if (e.status !== 'catalog' || e.listed === false) continue
+      const prefix = 'tk-' + digest(e.id).slice(0, 24) + '-'
+      const sales = await sql(
+        db,
+        db.dialect === 'postgres' ? pgInventory : d1Inventory,
+        slotKeys(e, prefix),
+        net,
+        e.merchant,
+      ).all()
+      for (const s of sales.results) {
+        if (!seen.has(s.id)) {
+          seen.add(s.id)
+          all.push(s)
+        }
+      }
+    }
+    return all
+  }
   if (action === 'publishEvent' || action === 'myEvents') {
     if (typeof merchant !== 'string' || !/^G[A-Z2-7]{55}$/.test(merchant))
       return []
@@ -124,7 +155,51 @@ export async function readOrders(db, intent) {
       ).first()
       return row ? [row] : []
     }
-    action = 'history'
+    const net = netId()
+    const hasCursor = Number.isSafeInteger(intent.cursor) && intent.cursor > 0
+    const rows = (
+      await (hasCursor
+        ? sql(
+            db,
+            "SELECT id,version,payload FROM crew_order WHERE network=? AND merchant=? AND rowid<? AND json_extract(payload,'$.orders[0].terms')!='purged' ORDER BY rowid DESC LIMIT 31",
+            net,
+            merchant,
+            intent.cursor,
+          )
+        : sql(
+            db,
+            "SELECT id,version,payload FROM crew_order WHERE network=? AND merchant=? AND json_extract(payload,'$.orders[0].terms')!='purged' ORDER BY rowid DESC LIMIT 31 OFFSET ?",
+            net,
+            merchant,
+            Number.isSafeInteger(intent.offset) &&
+              intent.offset >= 0 &&
+              intent.offset <= 1000000
+              ? intent.offset
+              : 0,
+          )
+      ).all()
+    ).results.reverse()
+    const seen = new Set(rows.map((r) => r.id))
+    const all = [...rows]
+    for (const row of rows) {
+      const e = JSON.parse(JSON.parse(row.payload).crew[0].body)
+      if (e.status !== 'catalog') continue
+      const prefix = 'tk-' + digest(e.id).slice(0, 24) + '-'
+      const sales = await sql(
+        db,
+        db.dialect === 'postgres' ? pgInventory : d1Inventory,
+        slotKeys(e, prefix),
+        net,
+        e.merchant,
+      ).all()
+      for (const s of sales.results) {
+        if (!seen.has(s.id)) {
+          seen.add(s.id)
+          all.push(s)
+        }
+      }
+    }
+    return all
   }
   if (action === 'personal' || action === 'personalHistory') {
     if (

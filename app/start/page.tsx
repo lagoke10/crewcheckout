@@ -35,27 +35,6 @@ export default function StartPage() {
         </p>
 
         <div className="modeGrid">
-          <section className="modeCard mainnetCard">
-            <div className="modeTop">
-              <ShieldCheck aria-hidden="true" />
-              <span className={mainnetLive ? 'pillLive' : 'pillLocked'}>
-                {mainnetLive
-                  ? 'Mainnet · Live USDC'
-                  : 'Mainnet · Pre-launch'}
-              </span>
-            </div>
-            <h2>Stellar Mainnet</h2>
-            <p>
-              Real payments are disabled. Use the Testnet Sandbox to try CrewCheckout.
-            </p>
-            <div className="modeActions">
-              <a className="primary" href="/mainnet">
-                {mainnetLive ? 'Open Mainnet' : 'Mainnet status'}{' '}
-                <ArrowRight />
-              </a>
-            </div>
-          </section>
-
           <section className="modeCard sandboxCard">
             <div className="modeTop">
               <FlaskConical aria-hidden="true" />
@@ -63,20 +42,61 @@ export default function StartPage() {
             </div>
             <h2>Testnet Sandbox</h2>
             <p>
-              Try group checkouts with free test XLM and test USDC—no real money.
+              Test full end-to-end group payments, ticketing, personal splits,
+              smart refunds, and the Node.js SDK with free test XLM and test
+              USDC.
             </p>
             <div className="modeActions">
               <a className="primary" href={sandboxHref + '#setup'}>
                 Continue to Testnet <ArrowRight />
               </a>
-              <div className="modeSubLinks">
-                <a href={sandboxHref + '#demo/2'}>
-                  <Play aria-hidden="true" /> Try wallet-free demo
-                </a>
-              </div>
+            </div>
+          </section>
+
+          <section className="modeCard mainnetCard">
+            <div className="modeTop">
+              <ShieldCheck aria-hidden="true" />
+              <span className={mainnetLive ? 'pillLive' : 'pillLocked'}>
+                {mainnetLive
+                  ? 'Mainnet · Live USDC'
+                  : 'Mainnet · Locked'}
+              </span>
+            </div>
+            <h2>Stellar Mainnet</h2>
+            <p>
+              {mainnetLive
+                ? 'Accept real Circle USDC merchant group payments on the Stellar Public Network.'
+                : 'Real payments stay locked until CREW_MAINNET_LIVE=1 is enabled on this deployment.'}
+            </p>
+            <div className="modeActions">
+              <a className="primary" href="/mainnet">
+                {mainnetLive ? 'Continue to Mainnet' : 'View Mainnet status'}{' '}
+                <ArrowRight />
+              </a>
             </div>
           </section>
         </div>
+
+        <section className="demoStrip" aria-label="Wallet-free simulation">
+          <div>
+            <strong>Just exploring? No wallet needed.</strong>
+            <p>
+              Preview merchant checkout, event ticketing, or a personal split
+              using simulated balances on one device.
+            </p>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+            <a className="demoBtn" href={sandboxHref + '#demo/2'}>
+              <Play aria-hidden="true" /> Checkout demo
+            </a>
+            <a className="demoBtn" href={sandboxHref + '#demo/ticket'}>
+              <Play aria-hidden="true" /> Ticket demo
+            </a>
+            <a className="demoBtn" href={sandboxHref + '#demo/personal'}>
+              <Play aria-hidden="true" /> Personal split demo
+            </a>
+          </div>
+        </section>
       </main>
     </div>
   )

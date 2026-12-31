@@ -22,7 +22,7 @@
   color: var(--pine);
 }
 .personalSplit .text {
-  min-height: 36px;
+  min-height: 44px;
 }
 .personalSplit .linkRow > div {
   flex: 1 1 200px;

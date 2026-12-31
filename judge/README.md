@@ -17,6 +17,6 @@
 - 01:01 — Separate Testnet payment, rollback and refunds
 - 01:22 — Personal links, tickets and developer tools
 
-The film uses edited app captures with captions and graphic summaries of ledger data. SDK test signers ran in separate browser sessions. Physical-device testing remains open. The older HTML files in this directory are historical snapshots. Use the hosted demo for current behavior.
+The film uses edited app captures with captions and graphic summaries of ledger data. SDK test signers ran in separate browser sessions. Physical-device testing remains open. Use the hosted demo for current behavior.
 
 [Reproduce the tests](../docs/PRODUCT.md) · [Architecture](../docs/ARCHITECTURE.md)
