@@ -22,8 +22,12 @@ const out = await build({
           path,
           namespace: 'offline',
         }))
-        b.onLoad({ filter: /.*/, namespace: 'offline' }, () => ({
-          contents: 'throw Error("Use the full app for wallet access")',
+        // Passkey helpers import Keypair at startup. Block its use on demand.
+        b.onLoad({ filter: /.*/, namespace: 'offline' }, ({ path }) => ({
+          contents:
+            path === '@stellar/stellar-sdk/base'
+              ? 'export const Keypair = { fromRawEd25519Seed() { throw Error("Use the full app for wallet access") } }'
+              : 'throw Error("Use the full app for wallet access")',
         }))
       },
     },
