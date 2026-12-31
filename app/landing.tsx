@@ -6,7 +6,8 @@ import {
   ShieldCheck,
   Zap,
   ArrowLeftRight,
-  Globe,
+  Fingerprint,
+  Undo2,
   Check,
   ArrowUpRight,
   Play,
@@ -18,48 +19,45 @@ import {
 } from 'lucide-react'
 import { Logo, Mark, Records, Dialog } from './ui'
 
+import { LandingActions } from './landing-actions'
 import { divide, units, money } from './core'
 
 const questions = [
   [
-    'When should we use a group checkout?',
-    'Use it when the seller must sell the whole booking together and everyone has a wallet and can sign at the same time. Nobody has to pay upfront and chase reimbursements. For seats that can be sold individually, separate links let each buyer pay on their own schedule.',
+    'Can I try CrewCheckout without a wallet?',
+    'The demo simulates a checkout without a wallet. The sandbox uses Stellar Testnet wallets and test assets with no monetary value. Mainnet payments are disabled.',
   ],
   [
-    'Can I split a payment without a seller link?',
-    'Choose Split a payment with friends. Pay another Stellar wallet together or collect contributions in your own wallet. Check the receiving address independently. Personal payments are final and do not include refunds.',
+    'Which wallets can I use?',
+    'Create a passkey wallet on a compatible device or connect the Varial browser extension on desktop. Each payer needs a separate wallet.',
   ],
   [
-    'Who sends the invitations?',
-    'The seller sends a private link to one customer. That customer can pay in full or split the bill. The organizer adds each payer, chooses whether to take a share and sends each friend a private invitation.',
+    'How do I split a merchant order?',
+    'Open the merchant link and choose to pay in full or split with friends. The group leader sets equal or custom shares for up to five payers and sends each person a private invitation.',
   ],
   [
-    'I already have a link. Where do I join?',
-    'Open the complete private link in a browser that supports your wallet. It opens your assigned role directly. Check the seller, address, order reference and amount before continuing. If the link was replaced, ask the group leader for a new one.',
-  ],
-  [
-    'How do you know who is paying?',
-    'Each payer signs a wallet verification message to join. The group leader can limit a share to a known public address. Otherwise, the first eligible wallet proving control takes it. Names are self-reported. Confirm identities privately before sharing links.',
+    'Can I split a payment without a merchant?',
+    'Choose Pay someone together for two to five people to pay another wallet, or Collect contributions to receive funds from one to five others. Verify the recipient’s Stellar address before signing. Personal payments have no in-app refund option.',
   ],
   [
     'Why do I approve twice?',
-    'The first approval proves control of your wallet. It reserves no funds. When everyone is online, the leader starts signing. Reopen your invite and sign before the earlier of the order deadline or the five-minute signing deadline.',
+    'Joining proves you control your wallet and moves no funds. Once everyone joins, the leader opens signing. Review the destination and your share, then sign within five minutes or before the order expires, whichever comes first.',
   ],
   [
-    'Who pays the fee if I choose XLM?',
-    'The leader chooses one buyer to pay the network fee for the whole group. That person agrees before joining. If that is you, the fee is added to your payment, even if you pay in USDC. A spending limit covers the XLM converted into test USDC. The network fee is separate.',
+    'Can I use more than one asset for my share?',
+    'Choose Combine assets to use two or three supported assets. Stellar converts funds to the exact test USDC amount when a route is available within your spending limits. The designated fee payer also needs XLM for the network fee.',
   ],
   [
-    'What do we need for testnet?',
-    'Use separate Varial wallets on Stellar Testnet. The seller and anyone paying directly in test USDC need an authorized trustline, which allows the wallet to hold this asset. XLM payments require a quote and your spending limit. The designated fee payer also needs XLM for the network fee.',
+    'What happens if someone misses the deadline or a conversion exceeds my limit?',
+    'The group payment settles in full or nobody’s share transfers. A failed transaction can still incur a network fee. If the result is pending, wait for confirmation before trying again.',
   ],
   [
-    'What if a friend drops out?',
-    'Without all signatures the app cannot submit the group payment. If a result is still being checked, do not pay again. A failed transaction may still incur a network fee.',
+    'Does splitting a ticket give everyone admission?',
+    'Each event checkout holds one admission for 15 minutes, even when friends split the cost. After payment, the leader shows the order reference and private code at check-in. Regular merchant orders do not issue tickets or reserve seats.',
   ],
   [
-    'Does payment issue tickets?',
-    'The seller handles reservations, ticket delivery, cancellations and refunds. Confirm their terms before paying. A checkout page is a payment request and does not reserve seats.',
+    'How do merchant refunds work?',
+    'After payment, the merchant can issue a full or partial refund. Each original wallet gets a proportional share in test USDC, even if it paid with another asset. Each wallet needs an authorized test USDC trustline with room for the refund.',
   ],
 ]
 export default function Landing({
@@ -240,7 +238,7 @@ export default function Landing({
           </nav>
           <a
             className="solid"
-            href={offline ? '#create' : hosted ? '/start' : '#setup'}
+            href={offline ? '#create' : '#uses'}
             data-route="start"
           >
             Get started <ArrowUpRight />
@@ -262,7 +260,7 @@ export default function Landing({
           <div>
             <div className="stellarPill">
               <Zap />
-              Powered by Stellar · Atomic Multi-Wallet USDC
+              {offline ? 'Practice mode' : 'Stellar Testnet · No real funds'}
             </div>
             <h1>
               One order.
@@ -270,14 +268,15 @@ export default function Landing({
               <i>Everyone</i> pays.
             </h1>
             <p>
-              Send one link. Friends pay their shares from separate wallets. You
-              receive the full amount in USDC.
+              Split a bill, sell tickets or add group payments to your store.
+              Each person pays from their own wallet. The recipient gets one
+              payment in USDC.
             </p>
             <div className="heroActions">
               <a
                 className="solid"
                 data-route="sell"
-                href={offline ? '#create' : hosted ? '/start' : '#setup'}
+                href={offline ? '#create' : '#uses'}
               >
                 Get started <ArrowUpRight />
               </a>
@@ -291,7 +290,7 @@ export default function Landing({
             </div>
             <p className="networkNote">
               {offline ? (
-                'Practice mode · No real funds'
+                'No wallet or real funds needed'
               ) : (
                 <>
                   <a
@@ -299,8 +298,7 @@ export default function Landing({
                     data-route="split"
                   >
                     Split a payment with friends →
-                  </a>{' '}
-                  <span>Stellar Testnet · No real funds</span>
+                  </a>
                 </>
               )}
             </p>
@@ -355,27 +353,31 @@ export default function Landing({
             </div>
           </div>
         </section>
+        {!offline && <LandingActions hosted={hosted} />}
         <section id="steps">
           <div className="frame thirds">
             <article>
               <Link2 />
               <h2>Send one link</h2>
-              <p>Set the total and send one checkout link to your buyer.</p>
+              <p>
+                Set a total for a purchase or a shared bill. Send the checkout
+                link to the group leader.
+              </p>
             </article>
             <article>
               <UsersRound />
-              <h2>Let friends split</h2>
+              <h2>Choose shares</h2>
               <p>
-                Your buyer can pay alone or invite friends to pay in USDC or
-                XLM.
+                Pay in full or split equally or by amount. Send each friend a
+                private invitation.
               </p>
             </article>
             <article>
               <ReceiptText />
-              <h2>Get paid</h2>
+              <h2>Sign and settle</h2>
               <p>
-                Everyone signs together. Once confirmed, you receive one
-                complete payment.
+                Once everyone joins, the leader starts signing. Each payer
+                approves the same transaction.
               </p>
             </article>
           </div>
@@ -385,57 +387,53 @@ export default function Landing({
             <div className="stellarHead">
               <span className="stellarEyebrow">Built on Stellar</span>
               <h2>
-                All-or-nothing group settlement.{' '}
-                <i>Zero escrow. Zero custody.</i>
+                Different wallets.
+                <br />
+                <i>One payment.</i>
               </h2>
               <p>
-                CrewCheckout coordinates approvals off-chain, then Stellar
-                executes every payer’s share inside one native atomic
-                transaction—no smart-contract risk and no pooled funds.
+                Friends can pay with different assets. The recipient gets the
+                full amount in USDC, without anyone collecting the money first.
               </p>
             </div>
             <div className="stellarGrid">
               <article>
                 <ShieldCheck />
-                <h3>One atomic Stellar transaction</h3>
+                <h3>All or nothing</h3>
                 <p>
-                  Up to five independent wallets sign the exact same
-                  transaction. Either the merchant receives 100% of the USDC
-                  total, or nobody’s funds move.
+                  Up to five wallets sign one Stellar transaction. If any share
+                  fails, none of the shares transfer.
                 </p>
               </article>
               <article>
                 <ArrowLeftRight />
-                <h3>Built-in XLM → USDC conversion</h3>
+                <h3>Combine assets</h3>
                 <p>
-                  Buyers can pay directly in USDC or use XLM with a strict
-                  spending limit. Stellar’s native path payments convert XLM to
-                  exact USDC at settlement.
+                  Use USDC, XLM or up to three supported assets together. Review
+                  the available conversion route and set spending limits.
                 </p>
               </article>
               <article>
-                <Zap />
-                <h3>~5-second finality, fraction-of-a-cent fees</h3>
+                <Undo2 />
+                <h3>Smart refunds</h3>
                 <p>
-                  Classic Stellar operations confirm in seconds for roughly
-                  0.00001 XLM per share, with every receipt independently
-                  verifiable on Stellar Horizon.
+                  Merchants can refund all or part of an order. Each original
+                  wallet gets its proportional share in USDC.
                 </p>
               </article>
               <article>
-                <Globe />
-                <h3>Global USDC &amp; local currency rails</h3>
+                <Fingerprint />
+                <h3>Sign with a passkey</h3>
                 <p>
-                  Merchants settle in Stellar USDC and can connect to Stellar’s
-                  regulated anchor ecosystem—including MoneyGram Access and
-                  regional fiat rails—to cash out locally.
+                  Create a wallet on a compatible device or connect the Varial
+                  browser extension on desktop.
                 </p>
               </article>
             </div>
           </div>
         </section>
-        <section className="frame ideas" id="uses">
-          <h2>Made for group bookings</h2>
+        <section className="frame ideas" id={offline ? 'uses' : undefined}>
+          <h2>Pick an example to split</h2>
           <div className="thirds">
             {['Group stays', 'Events', 'Shared dining'].map((name, i) => (
               <button
@@ -495,7 +493,7 @@ export default function Landing({
                       <b key={i}>{x} USDC</b>
                     ))}
                   </span>
-                  <strong>You receive {money(amount)} USDC</strong>
+                  <strong>Total {money(amount)} USDC</strong>
                 </>
               ) : (
                 'Enter a positive amount for all shares.'
@@ -520,12 +518,9 @@ export default function Landing({
         <section className="outro">
           <div className="frame">
             <h2>
-              Ready for your <i>first payment link?</i>
+              Ready to <i>pay together?</i>
             </h2>
-            <a
-              href={offline ? '#create' : hosted ? '/start' : '#setup'}
-              className="solid"
-            >
+            <a href={offline ? '#create' : '#uses'} className="solid">
               Get started <ArrowUpRight />
             </a>
           </div>
@@ -544,7 +539,7 @@ export default function Landing({
         {hosted ? (
           <>
             <a href="/start">Choose mode</a>
-            <a href="/mainnet">Mainnet</a>
+            <a href="/mainnet">Mainnet status</a>
             <a href="/sandbox">Sandbox</a>
           </>
         ) : (
