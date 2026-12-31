@@ -35,8 +35,11 @@ try {
     await input.fill('0')
     await p.getByText('Enter a positive amount for all shares.').waitFor()
     if (width < 981) await p.getByRole('button', { name: 'Open menu' }).click()
-    await p.getByRole('link', { name: 'Sandbox', exact: true }).click()
-    await p.getByText('Practice without a wallet').waitFor()
+    await p
+      .locator('header')
+      .getByRole('link', { name: 'Sandbox', exact: true })
+      .click()
+    await p.getByRole('link', { name: 'Try demo' }).waitFor()
     await fits()
     assert.equal(new URL(p.url()).pathname, '/sandbox')
     for (const route of ['setup', 'overview', 'history', 'create', 'buyer']) {
@@ -49,7 +52,7 @@ try {
         assert(
           await p.evaluate(() => {
             const nav = document
-              .querySelector('header nav')
+              .querySelector('header .workbar')
               .getBoundingClientRect()
             const title = document
               .querySelector('main h1')
