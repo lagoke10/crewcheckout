@@ -1,0 +1,56 @@
+{
+  "network": "Stellar Testnet",
+  "note": "Flow names identify the separate automated browser runs. The remaining fields are selected Horizon results. Admission and delivery are checked in the app.",
+  "runs": [
+    {
+      "flow": "personal",
+      "hash": "2c337baec900b5723e84cce27d1a652d0eb9612496787aecbb33ccfb8527e96c",
+      "successful": true,
+      "created_at": "2026-12-31T01:10:12Z",
+      "ledger": 6531150,
+      "operation_count": 3,
+      "fee_charged": "300",
+      "url": "https://horizon-testnet.stellar.org/transactions/2c337baec900b5723e84cce27d1a652d0eb9612496787aecbb33ccfb8527e96c"
+    },
+    {
+      "flow": "sdk",
+      "hash": "459465712c5361e5a09c0a647930d7aebc0b2824a876e778a9a914f900b6c3ea",
+      "successful": true,
+      "created_at": "2026-12-31T01:02:07Z",
+      "ledger": 6531053,
+      "operation_count": 3,
+      "fee_charged": "300",
+      "url": "https://horizon-testnet.stellar.org/transactions/459465712c5361e5a09c0a647930d7aebc0b2824a876e778a9a914f900b6c3ea"
+    },
+    {
+      "flow": "collection",
+      "hash": "4f3dbe31a5b297e7476c6fe12f083338ae1f1d8113f5f89dbc1e9da9de99d03c",
+      "successful": true,
+      "created_at": "2026-12-31T01:03:02Z",
+      "ledger": 6531064,
+      "operation_count": 3,
+      "fee_charged": "300",
+      "url": "https://horizon-testnet.stellar.org/transactions/4f3dbe31a5b297e7476c6fe12f083338ae1f1d8113f5f89dbc1e9da9de99d03c"
+    },
+    {
+      "flow": "ticket",
+      "hash": "bce09d17f408da028d2955fe50fdcc6f3b3eef1c31501cfb4cd949fdee415fa3",
+      "successful": true,
+      "created_at": "2026-12-31T01:10:12Z",
+      "ledger": 6531150,
+      "operation_count": 3,
+      "fee_charged": "300",
+      "url": "https://horizon-testnet.stellar.org/transactions/bce09d17f408da028d2955fe50fdcc6f3b3eef1c31501cfb4cd949fdee415fa3"
+    },
+    {
+      "flow": "ticket-solo",
+      "hash": "e2cfcf3a9f5c5d0c3cfada2394de601fb6e499d571e191c9c2f65b5daa7ad4f6",
+      "successful": true,
+      "created_at": "2026-12-31T01:02:27Z",
+      "ledger": 6531057,
+      "operation_count": 1,
+      "fee_charged": "100",
+      "url": "https://horizon-testnet.stellar.org/transactions/e2cfcf3a9f5c5d0c3cfada2394de601fb6e499d571e191c9c2f65b5daa7ad4f6"
+    }
+  ]
+}

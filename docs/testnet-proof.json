@@ -1,0 +1,139 @@
+{
+  "network": "Stellar Testnet",
+  "source": "https://horizon-testnet.stellar.org/transactions/{hash}",
+  "note": "Selected Horizon fields. Failed transaction operations did not settle. The final operation in ledger 6373011 returned pathPaymentStrictReceiveOverSendmax.",
+  "transactions": [
+    {
+      "hash": "27881f2405a4286dc846945b92121095b5e41bdff89560801ee8129a2b019bd8",
+      "ledger": 6531063,
+      "created_at": "2026-12-31T01:02:57Z",
+      "successful": true,
+      "fee_charged": "300",
+      "result_xdr": "AAAAAAAAASwAAAAAAAAAAwAAAAAAAAABAAAAAAAAAAAAAAACAAAAAAAAAAEAAAACTNH23vuiN+7Lxf7+JZ+J68S17dSRFr61U2xANPxI1j8AAAABVVNEQwAAAABCPn0F8uyvv+wZKyFaPxvpau242OcCVKvjQT4CB95WsgAAAAABycOAAAAAAAAAAAABTWDjAAAAAKtEKSm2RTTKVeYUEz1t+PLSNGzcd7GKY3TPyBnDDS9LAAAAAVVTREMAAAAAQj59BfLsr7/sGSshWj8b6WrtuNjnAlSr40E+AgfeVrIAAAAAAcnDgAAAAAAAAAACAAAAAAAAAAEAAAACTNH23vuiN+7Lxf7+JZ+J68S17dSRFr61U2xANPxI1j8AAAABVVNEQwAAAABCPn0F8uyvv+wZKyFaPxvpau242OcCVKvjQT4CB95WsgAAAAAC+vCAAAAAAAAAAAACK6F8AAAAAKtEKSm2RTTKVeYUEz1t+PLSNGzcd7GKY3TPyBnDDS9LAAAAAVVTREMAAAAAQj59BfLsr7/sGSshWj8b6WrtuNjnAlSr40E+AgfeVrIAAAAAAvrwgAAAAAA=",
+      "attempted_operations": [
+        {
+          "from": "GADIGTPZO4MXN7RLLXGWR2Y4TIN6A7SY3D7PYKJ43ZRRKKFLZRKYHAJF",
+          "to": "GCVUIKJJWZCTJSSV4YKBGPLN7DZNENDM3R33DCTDOTH4QGODBUXUWEGG",
+          "type": "payment",
+          "asset_code": "USDC",
+          "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+          "amount": "2.0000000"
+        },
+        {
+          "from": "GADIGTPZO4MXN7RLLXGWR2Y4TIN6A7SY3D7PYKJ43ZRRKKFLZRKYHAJF",
+          "to": "GCVUIKJJWZCTJSSV4YKBGPLN7DZNENDM3R33DCTDOTH4QGODBUXUWEGG",
+          "type": "path_payment_strict_receive",
+          "asset_code": "USDC",
+          "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+          "amount": "3.0000000",
+          "source_asset_type": "native",
+          "source_amount": "2.1848291",
+          "source_max": "2.2285257"
+        },
+        {
+          "from": "GCBWXRGAET44UNPRXRKXYGONCHJDYRNFLSHRQJ7CQ4OWXGYIRID76XM2",
+          "to": "GCVUIKJJWZCTJSSV4YKBGPLN7DZNENDM3R33DCTDOTH4QGODBUXUWEGG",
+          "type": "path_payment_strict_receive",
+          "asset_code": "USDC",
+          "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+          "amount": "5.0000000",
+          "source_asset_type": "native",
+          "source_amount": "3.6413820",
+          "source_max": "30.0000000"
+        }
+      ]
+    },
+    {
+      "hash": "6b832d01fab0114666ca6c3b4fd67ebad5049d4f48ab222ef9abc6037fa036a0",
+      "ledger": 6373011,
+      "created_at": "2026-12-21T21:31:52Z",
+      "successful": false,
+      "fee_charged": "300",
+      "result_xdr": "AAAAAAAAASz/////AAAAAwAAAAAAAAABAAAAAAAAAAAAAAACAAAAAAAAAAEAAAABAAAAALUZfB7EGPOj+QllloFcPa0AEKtic/k/BZvOtf6rUydwAAAAAAAVYZ4AAAACQ1JFV1VTRAAAAAAAAAAAAAAbcUbTrbw81CSZXpZUkCGY80jMpJGQB2ThYMjfSeHzAAAAAAOThwAAAAAAAAAAAAcnDgAAAAAALAPtbeRnIFJPX81QhCvcNpZNCnqKZZjRBsiNNIJsXDIAAAACQ1JFV1VTRAAAAAAAAAAAAAAbcUbTrbw81CSZXpZUkCGY80jMpJGQB2ThYMjfSeHzAAAAAAOThwAAAAAAAAAAAv////QAAAAA",
+      "attempted_operations": [
+        {
+          "from": "GD3H6CGOCNQLJLYWNJAZVIRF4ZVJOFWSBLR2KPGSKZNR3WTKNOYUT66K",
+          "to": "GAWAH3LN4RTSAUSPL7GVBBBL3Q3JMTIKPKFGLGGRA3EI2NECNRODEXL4",
+          "type": "payment",
+          "asset_code": "CREWUSD",
+          "asset_issuer": "GAABW4KG2OW3YPGUESMV5FSUSAQZR42IZSSJDEAHMTQWBSG7JHQ7H3L5",
+          "amount": "4.0000000"
+        },
+        {
+          "from": "GBI2Q3GQIZLP7AYOVKTHVH5JMEE5DJAQB6T4ZNFMF3BQ4UFEE3H47WV4",
+          "to": "GAWAH3LN4RTSAUSPL7GVBBBL3Q3JMTIKPKFGLGGRA3EI2NECNRODEXL4",
+          "type": "path_payment_strict_receive",
+          "asset_code": "CREWUSD",
+          "asset_issuer": "GAABW4KG2OW3YPGUESMV5FSUSAQZR42IZSSJDEAHMTQWBSG7JHQ7H3L5",
+          "amount": "6.0000000",
+          "source_asset_type": "native",
+          "source_amount": "0.0000000",
+          "source_max": "15.0000000"
+        },
+        {
+          "from": "GDRO67XZ2BRQEOW5QWCOV5UAKBYHFTEN634GF6SNDGFILPGJUR5HLH2C",
+          "to": "GAWAH3LN4RTSAUSPL7GVBBBL3Q3JMTIKPKFGLGGRA3EI2NECNRODEXL4",
+          "type": "path_payment_strict_receive",
+          "asset_code": "CREWUSD",
+          "asset_issuer": "GAABW4KG2OW3YPGUESMV5FSUSAQZR42IZSSJDEAHMTQWBSG7JHQ7H3L5",
+          "amount": "6.0000000",
+          "source_asset_type": "native",
+          "source_amount": "0.0000000",
+          "source_max": "13.0000000"
+        }
+      ]
+    },
+    {
+      "hash": "4e4b39479c003835e9326af4f2ab7c695e59d439d65712db669dbc674a81be5d",
+      "ledger": 6531065,
+      "created_at": "2026-12-31T01:03:07Z",
+      "successful": true,
+      "fee_charged": "200",
+      "result_xdr": "AAAAAAAAAMgAAAAAAAAAAgAAAAAAAAABAAAAAAAAAAAAAAABAAAAAAAAAAA=",
+      "attempted_operations": [
+        {
+          "from": "GCVUIKJJWZCTJSSV4YKBGPLN7DZNENDM3R33DCTDOTH4QGODBUXUWEGG",
+          "to": "GADIGTPZO4MXN7RLLXGWR2Y4TIN6A7SY3D7PYKJ43ZRRKKFLZRKYHAJF",
+          "type": "payment",
+          "asset_code": "USDC",
+          "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+          "amount": "1.0000000"
+        },
+        {
+          "from": "GCVUIKJJWZCTJSSV4YKBGPLN7DZNENDM3R33DCTDOTH4QGODBUXUWEGG",
+          "to": "GCBWXRGAET44UNPRXRKXYGONCHJDYRNFLSHRQJ7CQ4OWXGYIRID76XM2",
+          "type": "payment",
+          "asset_code": "USDC",
+          "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+          "amount": "1.0000000"
+        }
+      ]
+    },
+    {
+      "hash": "b2b3fb2f5a75422de2e5f6a5a836c3caa889c7b7ed6e1e32bf9a4c842285b189",
+      "ledger": 6531067,
+      "created_at": "2026-12-31T01:03:17Z",
+      "successful": true,
+      "fee_charged": "200",
+      "result_xdr": "AAAAAAAAAMgAAAAAAAAAAgAAAAAAAAABAAAAAAAAAAAAAAABAAAAAAAAAAA=",
+      "attempted_operations": [
+        {
+          "from": "GCVUIKJJWZCTJSSV4YKBGPLN7DZNENDM3R33DCTDOTH4QGODBUXUWEGG",
+          "to": "GADIGTPZO4MXN7RLLXGWR2Y4TIN6A7SY3D7PYKJ43ZRRKKFLZRKYHAJF",
+          "type": "payment",
+          "asset_code": "USDC",
+          "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+          "amount": "4.0000000"
+        },
+        {
+          "from": "GCVUIKJJWZCTJSSV4YKBGPLN7DZNENDM3R33DCTDOTH4QGODBUXUWEGG",
+          "to": "GCBWXRGAET44UNPRXRKXYGONCHJDYRNFLSHRQJ7CQ4OWXGYIRID76XM2",
+          "type": "payment",
+          "asset_code": "USDC",
+          "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+          "amount": "4.0000000"
+        }
+      ]
+    }
+  ]
+}

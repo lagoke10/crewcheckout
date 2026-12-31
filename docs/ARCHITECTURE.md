@@ -9,7 +9,7 @@ flowchart TD
     B["Buyer wallets"] -->|Join proofs and signed copies| U
     U -->|Scoped requests| C["Checkout coordinator"]
     C -->|Unsigned transaction for review| U
-    C <-->|Revision and pending claim| S["SQLite locally or D1 hosted"]
+    C <-->|Revision and pending claim| S["SQLite, PostgreSQL or D1"]
     C -->|Read balances and quotes| H["Horizon on Stellar testnet"]
     C -->|Combined transaction| N["Stellar network via Horizon"]
     N -->|Ledger result| H
@@ -32,7 +32,7 @@ flowchart TD
 
 1. [Identity checks](../service/identity.mjs) and [gateway](../service/gateway.mjs) scope access. A wallet message proves account control for the challenge. It does not pay. [Invitation UI](../app/invites.tsx) handles separate links.
 2. [Order rules](../app/core.ts) and [provider](../service/stellar.mjs) check eligibility and exact shares. Allow one payer for a full order or 2–5 distinct payers for a split. The organizer can open an individual payment from the same checkout. The personal token stays in component memory and the original setup link stays in the address bar. Never forward that URL. The payer still needs independent wallet authorization. Quote freshness is 60 seconds. A quote reserves no liquidity. Start signing with at least 90 seconds remaining. Signing lasts up to five minutes, bounded by expiry.
-3. The first payer accepts the fee and supplies the transaction sequence. Each share has its own operation source. A direct payment delivers USDC. A strict-receive payment fixes the USDC output and caps the XLM input via `sendMax`. The conversion uses an empty intermediate path. Allow only test USDC issued by `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`.
+3. The first payer accepts the fee and supplies the transaction sequence. Each payer is the source of one or more operations for their share. A direct payment delivers USDC. A strict-receive payment fixes the USDC output and caps the input asset via `sendMax`. The route depends on the selected asset and available liquidity. Allow only test USDC issued by `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`.
 4. [Client consent](../app/consent.ts) and [signature verification](../prototype/signatures.mjs) constrain approval to the reviewed body. XDR is the serialized transaction. Signers receive the same body. Their signed envelopes can differ. A changed amount or destination requires new approval. There is no Soroban deployment or contract administrator.
 5. [Storage](../service/store.mjs) protects against competing revisions. A durable pending claim precedes network submission. [Reconciliation](../service/stellar.mjs) checks the original hash, ledger result and payment details. A fee can apply to an included failure. A receipt confirms settlement, while delivery is a separate merchant action.
 
@@ -43,8 +43,15 @@ flowchart TD
 - **Submission timeout** • Keep the original reference. Block delivery and replacement payment. Reconcile by hash. An absent lookup alone proves nothing. After expiry, sufficiently fresh evidence of an unused source sequence can clear an unresolved attempt. An advanced sequence without a matching result can require investigation.
 - **Ledger failure** • Verify the failed result. None of that transaction's transfers settle. Fees and sequence may still change. Resolve the original attempt before retrying.
 
-## Two runtimes
+## What changes by checkout type
 
-The filmed run uses Next.js, Node 24, a local SQLite store and the [supervisor](../scripts/pilot.mjs) with background checks. Keep one trusted process and persistent writable storage. Protect the database and key together. Restarting can require new wallet proofs. The [private Worker](HOSTED.md) uses D1, a versioned snapshot with a 1.75 MB guard, isolate-local rate limits and request-driven reconciliation. Revisit the order for updates. The runtimes have separate data.
+- **Merchant orders** use one total and a merchant reference. A merchant can initiate a separate full or partial [refund](../service/refunds.mjs) to the original payers in USDC. Receipt verification and delivery are separate steps.
+- **Personal links** distinguish the organizer from the destination. A group can pay an external wallet directly or contribute to the organizer. A personal organizer has no authority to refund from another wallet.
+- **Event tickets** use [inventory records](../service/ticket-inventory.mjs) to track holds and sales. A hold covers one admission regardless of payer count. Confirmed settlement and the private code are required for check-in. An unresolved submission must be reconciled before releasing its slot.
+- **SDK orders** use a scoped Testnet key on the merchant server. The [HTTP adapter](../service/integration-http.mjs) accepts creation and status requests. Match the order ID, reference and total and require `canFulfill`. Enforce one fulfillment per order in the merchant's own database.
 
-See [proof and acceptance gates](PROOF.md), [deployment](DEPLOYMENT.md) and [device checks](DEVICES.md). Earlier [protocol notes](TRANSACTION-LIFECYCLE.md) describe design experiments. This page describes the pilot.
+## Storage and recovery
+
+The [Next.js deployment](VERCEL.md) runs on Node.js with PostgreSQL. Its [runtime](../postgres/runtime.mjs) supports scheduled and visit-assisted reconciliation. A visit-assisted installation can need a visit to resume work. Local development uses SQLite with a separate installation key. Back up the database and key together. The optional Cloudflare Worker uses its own D1 database and migrations. Never mix credentials, links or pending orders between installations.
+
+See the [product guide](PRODUCT.md) and [recorded Testnet results](testnet-proof.json). Testnet signers and a simulated demo do not establish Mainnet readiness.
