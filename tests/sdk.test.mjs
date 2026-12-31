@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, existsSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { serverIntent } from '../service/integration-http.mjs'
 import { createCrewCheckout } from '../public/sdk/crewcheckout.mjs'
 import { harness, proofs, key } from './fixtures/gateway.mjs'
@@ -153,6 +156,40 @@ async function exercise(t, DB) {
     (e) => e.httpStatus === 401,
   )
 }
+test('SDK · first file-backed checkout creates its key but never replaces a lost one', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'crew-sdk-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const file = join(dir, 'crew.sqlite')
+  const open = () => createStore({ merchantCheck: async () => {} }, file)
+  let store = open()
+  const merchant = Keypair.random().publicKey()
+  try {
+    const { key: apiKey } = await store.integration({
+      action: 'sdkRotate',
+      merchant,
+    })
+    const order = {
+      action: 'sdkCreate',
+      merchant,
+      apiKey,
+      reference: 'FIRST',
+      title: 'Booking',
+      seller: 'Venue',
+      total: '10',
+    }
+    const first = await store.integration(order)
+    store.close()
+    store = open()
+    assert.equal((await store.integration(order)).id, first.id)
+    store.close()
+    rmSync(file + '.order-key')
+    store = open()
+    await assert.rejects(store.integration(order), { code: 'ENOENT' })
+    assert.equal(existsSync(file + '.order-key'), false)
+  } finally {
+    store.close()
+  }
+})
 test('SDK · SQLite signed checkout, scope, status and revocation', (t) =>
   exercise(t))
 test('SDK · D1 signed checkout, scope, status and revocation', (t) =>
